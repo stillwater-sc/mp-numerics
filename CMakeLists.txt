@@ -38,10 +38,16 @@ target_include_directories(${PROJECT_NAME} INTERFACE
 #   -DFETCHCONTENT_SOURCE_DIR_MTL5=/path/to/mtl5
 include(FetchContent)
 
+# Whether each dependency came from an installed package, for the
+# find_dependency() calls in cmake/mp_numericsConfig.cmake.in.
+set(MPNUMERICS_DEPENDS_ON_UNIVERSAL_PACKAGE FALSE)
+set(MPNUMERICS_DEPENDS_ON_MTL5_PACKAGE FALSE)
+
 # Universal number arithmetic library (header-only)
 find_package(universal CONFIG QUIET)
 if(universal_FOUND)
 	target_link_libraries(${PROJECT_NAME} INTERFACE universal::universal)
+	set(MPNUMERICS_DEPENDS_ON_UNIVERSAL_PACKAGE TRUE)
 	message(STATUS "Found Universal via find_package")
 else()
 	message(STATUS "Universal not found via find_package, fetching headers from GitHub")
@@ -68,9 +74,11 @@ endif()
 # power of two (mtl5#673, mtl5#675); tests/linalg/test_rotations.cpp checks that
 # behaviour. MTL5's version file is SameMajorVersion, so an installed 5.21 is
 # rejected here and main is fetched instead.
+# cmake/mp_numericsConfig.cmake.in repeats this minimum in its find_dependency().
 find_package(MTL5 5.22 CONFIG QUIET)
 if(MTL5_FOUND)
 	target_link_libraries(${PROJECT_NAME} INTERFACE MTL5::mtl5)
+	set(MPNUMERICS_DEPENDS_ON_MTL5_PACKAGE TRUE)
 	message(STATUS "Found MTL5 via find_package")
 else()
 	message(STATUS "MTL5 not found via find_package, fetching headers from GitHub")
