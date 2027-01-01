@@ -82,7 +82,6 @@ export default defineConfig({
                       label: 'Appendices',
                       items: [
                         { label: 'Reproducibility and data', slug: 'studies/linalg/givens-householder/appendices/reproducibility' },
-                        { label: 'Defects found in Universal', slug: 'studies/linalg/givens-householder/appendices/universal-defects' },
                       ],
                     },
                   ],

@@ -19,12 +19,12 @@ matplotlib.
 Each result file has a `.sysinfo` sidecar that records the platform, compiler,
 sample counts and source commits.
 
-The runs reported used these source commits:
+The runs reported used mp-numerics e2db32a and Universal 9a53465, with these
+versions of MTL5:
 
-- **Committed results, MTL5 5.21.0:** mp-numerics 6ffd94f, MTL5 d442189,
-  Universal 2d5c785.
-- **Rerun, MTL5 5.22.0:** mp-numerics 7fedb19, MTL5 cf2f8a5, Universal 85172d9.
-- **Rerun, MTL5 main:** mp-numerics 92e26d0, MTL5 8b31047, Universal 85172d9.
+- **Committed results:** MTL5 5.21.0 (d442189).
+- **Verification, version 5.22.0:** MTL5 2d30faa, for posits and takums only.
+- **Verification, corrected:** MTL5 f04188d.
 
 Only the results of the first run are committed. To reproduce a run, check out
 its three commits and direct CMake to them:
@@ -40,7 +40,7 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
 The commits are read when CMake configures, so the build must be reconfigured
 before a run whose results are kept. A suffix `+dirty` marks uncommitted changes.
 
-A run against MTL5 5.22.0 takes over two hours, because of the exponent search
+A full run against MTL5 5.22.0 takes far longer, because of the exponent search
 described under [verification](../conclusions/mtl5-verification.md).
 
 The committed results are byte-identical between GCC 15 and Clang 21 on x86-64.

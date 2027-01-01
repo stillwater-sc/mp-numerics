@@ -10,7 +10,8 @@ near 1.
 **Figure 1.** Worst orthogonality error over the scale and tail sweeps against
 the width of the type, for two rotations and two reflectors. The cfloats shown
 are E4M3, binary16, binary32 and binary64. Failures are not included: the
-safe-scaled rotation in takum<8>, and the reflectors in the top binade of E4M3
+safe-scaled rotation in takum<8> and, at two exponents each, in three posits,
+and the reflectors in the top binade of E4M3
 and binary16.
 
 ## Two constructions degrade with width
@@ -50,5 +51,4 @@ comparable to those in IEEE-like formats.
 At the 8-bit width, takum<8> has an eps of 1/8. A finite result is counted as
 failed only when its error exceeds 2; infinite and NaN results always count as
 failures. Most of the distinctions drawn in this report are not resolved at that
-precision. It is nevertheless the only type in
-which the safe-scaled rotation fails.
+precision. It is the only takum in which the safe-scaled rotation fails.

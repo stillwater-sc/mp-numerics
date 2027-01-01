@@ -13,8 +13,10 @@
    diagonal of R then takes either sign. Where a positive diagonal is required,
    it can be restored afterwards.
 3. **Do not derive scaling thresholds from the overflow limits alone.** For
-   posits, takums, double-double and quad-double, the region of full precision
-   is much smaller than the region without overflow.
+   posits and takums, the region of full precision is much smaller than the
+   region without overflow, and no limit of the type marks where it ends. In
+   double-double and quad-double the smallest normal value does mark it, and
+   thresholds derived from that value are sound.
 
 ## Choosing a number system
 

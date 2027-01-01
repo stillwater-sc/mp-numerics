@@ -27,8 +27,10 @@ to 2.1 eps over the whole range, from 8 to 256 bits. Its thresholds, however,
 describe where a type overflows. Within them it squares the input unscaled. In a
 posit, those squares fall where few bits remain, which produces the V-shaped
 error in the posit<32,2> panel of Figure 1. The same mechanism appears more
-mildly in takums, and severely in
-[double-double and quad-double](../number-systems/multi-component.md).
+mildly in takums. In
+[double-double and quad-double](../number-systems/multi-component.md), where the
+smallest normal value marks the end of full precision, the thresholds work as
+they do in IEEE arithmetic.
 
 ## Power-of-two scaling is accurate everywhere
 
@@ -49,7 +51,7 @@ whole range of all 81 types.
 | takum<32> | 130 | 56 | 3.7 |
 | lns<32,23> | 1.5 | 1.5 | 1.0 |
 | fixpnt<32,16,sat> | 1.6×10⁴ | 1.0×10³ | 1.8 |
-| dd | 1.0×10³¹ | 6.5×10¹³ | 3.8 |
+| dd | 1.0×10³¹ | 2.0 | 1.8 |
 
-Over all inputs, the power-of-two form stays within 4.6 eps in double-double and
-takums, and within 2.2 eps in every other type.
+Over all inputs, the power-of-two form stays within 3.9 eps in takums, and within
+2.2 eps in every other type.

@@ -42,7 +42,12 @@ the range, where r itself has few bits. They are confined to the last few
 exponents in most types but reach further in narrow posits: posit<16,2> is
 usable for exponents −43 to 44, out of −56 to 56.
 
-Safe-scaling is free of failures in 80 of the 81 types. The exception is
+Safe-scaling is free of failures in 77 of the 81 types. Three of the exceptions
+are posits: posit<8,2>, posit<16,2> and posit<64,2> each fail at two isolated
+exponents, ±11, ±27 and ±123. There the input lies just inside the thresholds
+and is squared unscaled. The square is representable, as the thresholds promise,
+but so close to the end of the posit's range that neighbouring values are
+several binades apart, and rounding it destroys the result. The fourth is
 takum<8>, whose precision is too low for the thresholds to be meaningful.
 Power-of-two scaling has no failures in any type.
 
