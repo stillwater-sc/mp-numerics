@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Plot the givens_householder study's CSVs as the SVG figures in figures/.
 
+The report_* figures are the ones the report shows; the others cover every
+type, several dozen panels at a time, and are linked from its data appendix.
+
     python3 plot.py [results-dir] [figures-dir]
 
 Needs matplotlib. The SVGs carry no date and a fixed hash salt, so the same
@@ -197,6 +200,287 @@ def repeat_panels(rows, d):
         save(fig, d, 'repeat_' + mode)
 
 
+# ---- the report's figures ----------------------------------------------------
+# Few panels of representative types, drawn 7.5 in wide: the 720 px of the
+# site's content column. The figures above cover every type.
+
+LABEL = {
+    'givens_mtl5': 'unscaled', 'givens_max_scaled': 'max-scaled',
+    'givens_safe_scaled': 'safe-scaled', 'givens_pow2_scaled': 'power-of-two',
+    'householder_mtl5': 'Parlett sign', 'householder_textbook': 'textbook',
+    'householder_lapack_pow2': 'LAPACK sign',
+}
+WIDTH = 7.5
+SPAN_TYPES = ['cfloat<16,5>', 'float', 'double', 'posit<16,2>', 'posit<32,2>', 'posit<64,2>',
+              'takum<32>', 'lns<32,23>', 'fixpnt<32,16,sat>', 'dd']
+SWEEP_TYPES = ['float', 'cfloat<32,8,nosub>', 'posit<32,2>', 'takum<32>', 'lns<32,23>', 'fixpnt<32,16,sat>']
+TAIL_TYPES = ['float', 'posit<16,2>', 'posit<32,2>', 'takum<32>', 'lns<32,23>', 'fixpnt<32,16,sat>']
+ACCURATE = 10   # eps: the bound outcome_bars calls accurate
+
+
+def legend_above(fig, ax, ncol):
+    handles, labels = ax.get_legend_handles_labels()
+    fig.legend(handles, labels, loc='outside upper center', ncol=ncol, fontsize=9, frameon=False)
+
+
+def outcome_bars(scale_rows, d):
+    """Per operator, how many types it serves accurately over their whole
+    range, serves without gross failure but inaccurately, or fails in."""
+    every = defaultdict(lambda: defaultdict(list))
+    for r in scale_rows:
+        if int(r['samples']) > 0:
+            every[r['operator']][r['type']].append(r)
+    counts = []
+    for o in OPS:
+        n = [0, 0, 0]
+        for rs in every[o].values():
+            if not all(clean(r) for r in rs):
+                n[2] += 1
+            else:
+                n[0 if max(finite_eps(r) for r in rs) <= ACCURATE else 1] += 1
+        counts.append(n)
+    fig, ax = plt.subplots(figsize=(WIDTH, 3.4), layout='constrained')
+    names = ['accurate (within %d eps) over the whole range' % ACCURATE,
+             'usable over the whole range, but less accurate', 'fails in part of the range']
+    left = [0] * len(OPS)
+    ys = [i + (0.5 if o in REFLECTORS else 0) for i, o in enumerate(OPS)]
+    for j, (name, color) in enumerate(zip(names, ['#2ca02c', '#f2c14e', '#d62728'])):
+        w = [n[j] for n in counts]
+        ax.barh(ys, w, left=left, color=color, label=name, height=0.75)
+        for y, x0, v in zip(ys, left, w):
+            if v > 1:
+                ax.text(x0 + v / 2, y, str(v), ha='center', va='center', fontsize=9,
+                        color='black' if j == 1 else 'white')
+            elif v:   # too narrow to hold its label
+                ax.text(x0 + v + 0.5, y, str(v), ha='left', va='center', fontsize=9)
+        left = [a + b for a, b in zip(left, w)]
+    ax.set_yticks(ys, [('rotation, ' if o in ROTATIONS else 'reflector, ') + LABEL[o] for o in OPS])
+    ax.invert_yaxis()
+    ax.set_xlim(0, max(left) + 3)
+    ax.set_xlabel('number of types')
+    handles, labels = ax.get_legend_handles_labels()
+    fig.legend(handles, labels, loc='outside upper center', ncol=1, fontsize=9, frameon=False)
+    save(fig, d, 'report_outcomes')
+
+
+def span_bars(scale_rows, ops, name, d):
+    """Per operator, the clean band of each type within its exponent range."""
+    g = by_type(scale_rows)
+    fig, axes = plt.subplots(1, len(ops), figsize=(WIDTH, 3.5), sharey=True, layout='constrained')
+    for ax, o in zip(axes, ops):
+        for i, t in enumerate(SPAN_TYPES):
+            rs = g[t][o]
+            ks = [float(r['param']) for r in rs]
+            good = [float(r['param']) for r in rs if clean(r)]
+            lo, hi = min(ks), max(ks)
+            ax.barh(i, 1, color='#e4e4e4', height=0.65)
+            if good:
+                a, b = ((v - lo) / (hi - lo) for v in (min(good), max(good)))
+                ax.barh(i, b - a, left=a, color=STYLE[o][0], height=0.65)
+        ax.set_title(LABEL[o], fontsize=10)
+        ax.set_xlim(0, 1)
+        ax.set_xticks([0, 1], ['min', 'max'], fontsize=9)
+        for label, ha in zip(ax.get_xticklabels(), ('left', 'right')):
+            label.set_ha(ha)
+    axes[0].set_yticks(range(len(SPAN_TYPES)), SPAN_TYPES, fontsize=9)
+    axes[0].invert_yaxis()
+    fig.supxlabel(r'position of $\|x\|$ in the exponent range', fontsize=9)
+    save(fig, d, name)
+
+
+def sweep_panels(rows, types, ops, xlabel, name, d, span=True, cols=3):
+    """Worst orthogonality in eps across a sweep, one panel per type; gross
+    and non-finite points sit in the shaded band at the top."""
+    g = by_type(rows)
+    nrows = math.ceil(len(types) / cols)
+    fig, axes = plt.subplots(nrows, cols, figsize=(WIDTH, 2.3 * nrows + 0.5), sharey=True,
+                             squeeze=False, layout='constrained')
+    shown = [r for t in types for o in ops for r in g[t][o]]
+    top = gross_level(shown)
+    any_failed = not all(map(clean, shown))
+    for ax, t in zip(axes.flat, types):
+        failed = False
+        for o in ops:
+            rs = g[t][o]
+            xs = [float(r['param']) for r in rs]
+            if span:
+                lo, hi = min(xs), max(xs)
+                xs = [(x - lo) / (hi - lo) for x in xs]
+            ys = [finite_eps(r) for r in rs]
+            failed = failed or None in ys
+            color, ls = STYLE[o]
+            ax.plot(xs, [top if y is None else y for y in ys], color=color, ls=ls, lw=1.5, label=LABEL[o])
+        ax.set_yscale('log')
+        ax.set_ylim(FLOOR, top * 10 if any_failed else top)
+        if any_failed:
+            ax.axhspan(top / 10, top * 10, color='#f3d9d9', lw=0)
+        if failed:
+            ax.text(0.5, top / 7, 'fails', fontsize=9, color='#8a1f1f', ha='center', va='bottom',
+                    transform=ax.get_yaxis_transform())
+        ax.set_title(t, fontsize=10)
+        if span:
+            ax.set_xticks([0, 0.5, 1], ['min', 'mid', 'max'])
+        ax.tick_params(labelsize=9)
+        ax.grid(axis='y', color='#eeeeee', lw=0.6)
+    fig.supxlabel(xlabel, fontsize=9)
+    fig.supylabel('worst orthogonality error (eps)', fontsize=9)
+    legend_above(fig, axes.flat[0], len(ops))
+    save(fig, d, name)
+
+
+def worst(rs):
+    return max((v for v in map(finite_eps, rs) if v is not None), default=float('nan'))
+
+
+def cfloat_precision(scale_rows, d):
+    """Worst error within the clean band against precision, for the cfloats
+    from 16 to 64 bits, with and without subnormals."""
+    g = by_type(scale_rows)
+    fig, axes = plt.subplots(1, 2, figsize=(WIDTH, 3.1), sharey=True, layout='constrained')
+    for ax, variant, title in zip(axes, ('ieee', 'nosub'), ('with subnormals', 'without subnormals')):
+        suffix = '>' if variant == 'ieee' else ',nosub>'
+        types = [t for t in g if t.startswith('cfloat') and t.endswith(suffix)
+                 and (variant == 'nosub' or t.count(',') == 1)
+                 and 16 <= int(g[t][OPS[0]][0]['bits']) <= 64]
+        for o in ROTATIONS:
+            xs = [1 - math.log2(float(g[t][o][0]['eps'])) for t in types]
+            color, ls = STYLE[o]
+            ax.plot(xs, [worst(g[t][o]) for t in types], color=color, ls=ls, lw=1.5, marker='o', ms=3.5,
+                    label=LABEL[o])
+        ax.set_yscale('log')
+        ax.set_title(title, fontsize=10)
+        ax.set_xlabel('precision (bits)', fontsize=9)
+        ax.grid(axis='y', color='#eeeeee', lw=0.6)
+    axes[0].set_ylabel('worst orthogonality error (eps)', fontsize=9)
+    legend_above(fig, axes[0], 4)
+    save(fig, d, 'report_cfloat_precision')
+
+
+def width_panels(scale_rows, tail_rows, d):
+    """Posit, takum and cfloat side by side: worst error against width, over
+    the scale and the tail sweep."""
+    scale, tail = by_type(scale_rows), by_type(tail_rows)
+    fams = [('posit, es = 2', '#d62728', 'o', ['posit<%d,2>' % n for n in (8, 16, 32, 64)]),
+            ('takum', '#1f77b4', 's', ['takum<%d>' % n for n in (8, 16, 32, 64)]),
+            ('cfloat', '#7f7f7f', '^', ['cfloat<8,4>', 'cfloat<16,5>', 'cfloat<32,8>', 'cfloat<64,11>'])]
+    ops = ['givens_safe_scaled', 'givens_pow2_scaled', 'householder_mtl5', 'householder_lapack_pow2']
+    fig, axes = plt.subplots(1, 4, figsize=(WIDTH, 2.9), sharey=True, layout='constrained')
+    for ax, o in zip(axes, ops):
+        for label, color, marker, types in fams:
+            ax.plot([8, 16, 32, 64], [max(worst(scale[t][o]), worst(tail[t][o])) for t in types],
+                    color=color, marker=marker, ms=4, lw=1.5, label=label)
+        ax.set_xscale('log', base=2)
+        ax.set_yscale('log')
+        ax.set_xticks([8, 16, 32, 64], ['8', '16', '32', '64'])
+        ax.set_title(('rotation,\n' if o in ROTATIONS else 'reflector,\n') + LABEL[o], fontsize=10)
+        ax.grid(axis='y', color='#eeeeee', lw=0.6)
+    axes[0].set_ylabel('worst orthogonality error (eps)', fontsize=9)
+    fig.supxlabel('width (bits)', fontsize=9)
+    legend_above(fig, axes[0], 3)
+    save(fig, d, 'report_tapered_width')
+
+
+def multi_component(scale_rows, d):
+    """dd and qd against the exponent itself, where the low limbs run out."""
+    g = by_type(scale_rows)
+    fig, axes = plt.subplots(1, 2, figsize=(WIDTH, 3.2), sharey=True, layout='constrained')
+    top = gross_level([r for t in ('dd', 'qd') for o in ROTATIONS for r in g[t][o]])
+    for ax, t in zip(axes, ('dd', 'qd')):
+        for o in ROTATIONS:
+            rs = g[t][o]
+            color, ls = STYLE[o]
+            ys = [finite_eps(r) for r in rs]
+            ax.plot([float(r['param']) for r in rs], [top if y is None else y for y in ys],
+                    color=color, ls=ls, lw=1.5, label=LABEL[o])
+        ax.set_yscale('log')
+        ax.set_ylim(FLOOR / 2, top * 100)
+        ax.axhspan(top / 100, top * 100, color='#f3d9d9', lw=0)
+        ax.set_title(t, fontsize=10)
+        ax.set_xlabel(r'exponent k, where $\|x\| = 2^k$', fontsize=9)
+        ax.grid(axis='y', color='#eeeeee', lw=0.6)
+    axes[0].text(0.5, top / 60, 'fails', fontsize=9, color='#8a1f1f', ha='center',
+                 transform=axes[0].get_yaxis_transform())
+    axes[0].set_ylabel('worst orthogonality error (eps)', fontsize=9)
+    legend_above(fig, axes[0], 4)
+    save(fig, d, 'report_dd_qd')
+
+
+def repeat_series(rows):
+    g = defaultdict(list)
+    for r in rows:
+        g[(r['type'], r['operator'], r['mode'])].append(r)
+    return g
+
+
+def repeat_growth(rows, d):
+    """Growth under repetition for a few types, with slopes k and sqrt(k)."""
+    g = repeat_series(rows)
+    types = [('float', '#1f77b4'), ('posit<32,2>', '#d62728'), ('takum<32>', '#e377c2'),
+             ('lns<32,23>', '#9467bd'), ('fixpnt<32,16,sat>', '#8c564b'), ('dd', '#17becf')]
+    fig, axes = plt.subplots(2, 2, figsize=(WIDTH, 5.4), sharex='row', sharey=True, layout='constrained')
+    for i, (mode, what) in enumerate((('power', 'one operator applied k times'),
+                                      ('product', 'k operators accumulated'))):
+        for ax, o in zip(axes[i], ('givens_pow2_scaled', 'householder_lapack_pow2')):
+            for t, color in types:
+                rs = g[(t, o, mode)]
+                ax.plot([int(r['k']) for r in rs], [max(float(r['dev_max']) / float(r['eps']), FLOOR) for r in rs],
+                        color=color, lw=1.5, label=t)
+            ks = [int(r['k']) for r in rs]
+            ax.plot(ks, ks, color='black', lw=0.9, ls=':', label='k')
+            ax.plot(ks, [math.sqrt(k) for k in ks], color='black', lw=0.9, ls='--', label='sqrt(k)')
+            ax.set_xscale('log', base=2)
+            ax.set_yscale('log')
+            ax.set_title(('rotation, ' if o in ROTATIONS else 'reflector, ') + LABEL[o] + ':\n' + what, fontsize=10)
+            ax.set_xlabel('k', fontsize=9)
+            ax.grid(axis='y', color='#eeeeee', lw=0.6)
+    fig.supylabel('worst deviation (eps)', fontsize=9)
+    legend_above(fig, axes[0][0], 4)
+    save(fig, d, 'report_repeat_growth')
+
+
+def repeat_overflow(rows, d):
+    """What an overflowing repetition reports, per cfloat variant."""
+    g = repeat_series(rows)
+    cases = [('cfloat<8,4%s>', 'givens_pow2_scaled'), ('cfloat<8,5%s>', 'givens_pow2_scaled'),
+             ('cfloat<16,5%s>', 'householder_mtl5')]
+    fig, axes = plt.subplots(1, 3, figsize=(WIDTH, 3.0), sharey=True, layout='constrained')
+    for ax, (pattern, o) in zip(axes, cases):
+        for suffix, label, color, ls in (('', 'IEEE', '#1f77b4', '-'), (',maxexp', 'maxexp', '#2ca02c', '--'),
+                                         (',sat', 'saturating', '#d62728', '-')):
+            rs = [r for r in g[(pattern % suffix, o, 'power')] if r['dev_max'] != 'nan']
+            xs = [int(r['k']) for r in rs]
+            ys = [max(float(r['dev_max']) / float(r['eps']), FLOOR) for r in rs]
+            ax.plot(xs, ys, color=color, ls=ls, lw=1.5, label=label)
+            lost = [i for i, r in enumerate(rs) if int(r['nonfinite'])]
+            ax.plot([xs[i] for i in lost], [ys[i] for i in lost], ls='none', marker='x', ms=5, color=color)
+        ax.set_xscale('log', base=2)
+        ax.set_yscale('log')
+        ax.set_title(pattern % '' + '\n' + ('rotation, ' if o in ROTATIONS else 'reflector, ') + LABEL[o],
+                     fontsize=10)
+        ax.set_xlabel('k', fontsize=9)
+        ax.grid(axis='y', color='#eeeeee', lw=0.6)
+    axes[0].set_ylabel('worst deviation (eps)', fontsize=9)
+    legend_above(fig, axes[0], 3)
+    save(fig, d, 'report_repeat_overflow')
+
+
+def report_figures(scale, tail, repeat, d):
+    position = r'position of $\|x\|$ in the exponent range'
+    outcome_bars(scale, d)
+    span_bars(scale, ROTATIONS, 'report_rotation_range', d)
+    span_bars(scale, REFLECTORS, 'report_reflector_range', d)
+    sweep_panels(scale, SWEEP_TYPES, ROTATIONS, position, 'report_rotation_accuracy', d)
+    sweep_panels(tail, TAIL_TYPES, REFLECTORS, r'j, where $x = (\pm 1, \pm 2^{-j})$', 'report_reflector_tail', d,
+                 span=False)
+    cfloat_precision(scale, d)
+    width_panels(scale, tail, d)
+    sweep_panels(scale, ['fixpnt<32,16,sat>', 'lns<32,23>'], REFLECTORS, position,
+                 'report_fixpnt_lns_reflectors', d, cols=2)
+    multi_component(scale, d)
+    repeat_growth(repeat, d)
+    repeat_overflow(repeat, d)
+
+
 def main():
     rdir = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 'results')
     fdir = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, 'figures')
@@ -213,6 +497,7 @@ def main():
         family_panels(tail, fams, REFLECTORS, 'param', 'j, where x = (1, 2^-j)',
                       'Tail sweep, reflectors: worst orthogonality', 'tail_reflectors_' + tag, fdir)
     repeat_panels(repeat, fdir)
+    report_figures(scale, tail, repeat, fdir)
 
 
 if __name__ == '__main__':

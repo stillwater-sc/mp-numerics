@@ -35,7 +35,58 @@ export default defineConfig({
             {
               label: 'Linear algebra',
               items: [
-                { slug: 'studies/linalg/givens-householder' },
+                {
+                  label: 'Givens and Householder',
+                  items: [
+                    { label: 'Introduction', slug: 'studies/linalg/givens-householder' },
+                    {
+                      label: 'Methods',
+                      items: [
+                        { label: 'Operators', slug: 'studies/linalg/givens-householder/methods/operators' },
+                        { label: 'Measures and inputs', slug: 'studies/linalg/givens-householder/methods/measures' },
+                        { label: 'Number systems', slug: 'studies/linalg/givens-householder/methods/number-systems' },
+                      ],
+                    },
+                    {
+                      label: 'Rotations',
+                      items: [
+                        { label: 'Range of rotations', slug: 'studies/linalg/givens-householder/rotations/range' },
+                        { label: 'Accuracy of rotations', slug: 'studies/linalg/givens-householder/rotations/accuracy' },
+                      ],
+                    },
+                    {
+                      label: 'Reflectors',
+                      items: [
+                        { label: 'Range of reflectors', slug: 'studies/linalg/givens-householder/reflectors/range' },
+                        { label: 'Sign of the reflector', slug: 'studies/linalg/givens-householder/reflectors/sign' },
+                      ],
+                    },
+                    {
+                      label: 'Results by number system',
+                      items: [
+                        { label: 'IEEE-like formats', slug: 'studies/linalg/givens-householder/number-systems/cfloat' },
+                        { label: 'Posits and takums', slug: 'studies/linalg/givens-householder/number-systems/tapered' },
+                        { label: 'Fixed point and lns', slug: 'studies/linalg/givens-householder/number-systems/fixpnt-lns' },
+                        { label: 'Double-double, quad-double', slug: 'studies/linalg/givens-householder/number-systems/multi-component' },
+                      ],
+                    },
+                    { slug: 'studies/linalg/givens-householder/repeated-application' },
+                    {
+                      label: 'Conclusions',
+                      items: [
+                        { label: 'Recommendations', slug: 'studies/linalg/givens-householder/conclusions/recommendations' },
+                        { label: 'Verification in MTL5', slug: 'studies/linalg/givens-householder/conclusions/mtl5-verification' },
+                      ],
+                    },
+                    {
+                      label: 'Appendices',
+                      items: [
+                        { label: 'Reproducibility and data', slug: 'studies/linalg/givens-householder/appendices/reproducibility' },
+                        { label: 'Defects found in Universal', slug: 'studies/linalg/givens-householder/appendices/universal-defects' },
+                      ],
+                    },
+                  ],
+                },
                 { slug: 'studies/linalg/decompositions' },
               ],
             },
