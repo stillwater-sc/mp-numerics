@@ -31,17 +31,17 @@ r = ‖x‖. The constructions differ only in how r is formed.
   version 3.10. The entries are scaled only when one of them lies outside
   thresholds derived from the type's overflow and underflow limits.
 - **Power-of-two.** The entries are multiplied by 2⁻ᵉ, where
-  2ᵉ ≤ max(|a|, |b|) < 2ᵉ⁺¹. In a floating-point type this rounds nothing, and it
-  places the squares near 1. Both c and s are computed from the scaled entries.
+  2ᵉ ≤ max(|a|, |b|) < 2ᵉ⁺¹. In a floating-point type this is exact, unless the
+  smaller entry underflows, and it places the larger square near 1. Both c and s are computed from the scaled entries.
 
 ## Reflectors
 
 A Householder reflector is H = I − τ v vᵀ. It maps x onto ±‖x‖e₁, and the choice
 of sign is free.
 
-- **Parlett sign.** x is mapped onto +‖x‖e₁ for a > 0. The subtraction this
-  implies is avoided by writing v₀ = −σ/(a + ‖x‖), where σ is the sum of squares
-  of the tail. The vector is max-scaled first and normalized to v₀ = 1.
+- **Parlett sign.** x is mapped onto +‖x‖e₁. For a > 0 this implies a
+  subtraction, a − ‖x‖, which is avoided by writing v₀ = −σ/(a + ‖x‖), where σ is
+  the sum of squares of the tail. The vector is max-scaled first and normalized to v₀ = 1.
 - **Textbook.** v = x − αe₁ with α = −sign(a)‖x‖, neither scaled nor normalized.
 - **LAPACK sign.** x is mapped onto −sign(a)‖x‖e₁, as in LAPACK's `dlarfg`. The
   vector is scaled by an exact power of two first and normalized to v₀ = 1.

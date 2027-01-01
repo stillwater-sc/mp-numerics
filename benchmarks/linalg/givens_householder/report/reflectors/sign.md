@@ -10,8 +10,8 @@ x = (±1, ±2⁻ʲ), as the tail shrinks. Errors below 0.1 eps are drawn at 0.1.
 
 ## Why Parlett's sign is sensitive
 
-Parlett's sign gives v₀ = −σ/(x₀ + ‖x‖), where σ is the squared length of the
-tail. This is small when the tail is small. Normalizing to v₀ = 1 divides by it,
+For x₀ > 0, Parlett's sign gives v₀ = −σ/(x₀ + ‖x‖), where σ is the squared
+length of the tail. This is small when the tail is small. Normalizing to v₀ = 1 divides by it,
 so that the second entry becomes v₁ ≈ −2x₀/x₁, which is large. The reflector then
 depends on v₁ and 1 + v₁², two large numbers.
 

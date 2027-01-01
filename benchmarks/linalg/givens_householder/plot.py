@@ -465,6 +465,12 @@ def repeat_overflow(rows, d):
 
 
 def report_figures(scale, tail, repeat, d):
+    # They compare fixed types across families, so a run restricted with
+    # --family cannot draw them; the per-family figures above still can.
+    missing = {'ieee', 'posit', 'fixpnt', 'cfloat', 'lns', 'takum', 'dd', 'qd'} - {r['family'] for r in scale}
+    if missing:
+        print('skipped the report figures: no results for', ', '.join(sorted(missing)))
+        return
     position = r'position of $\|x\|$ in the exponent range'
     outcome_bars(scale, d)
     span_bars(scale, ROTATIONS, 'report_rotation_range', d)

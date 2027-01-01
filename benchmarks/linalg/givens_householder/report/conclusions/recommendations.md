@@ -2,8 +2,10 @@
 
 ## Constructing the operators
 
-1. **Scale by an exact power of two before squaring.** This is the only form of
-   scaling that was both free of failures and accurate in all 81 types. In IEEE
+1. **Scale by an exact power of two before squaring.** For rotations, this is
+   the only form of scaling that was both free of failures and accurate in all
+   81 types. For reflectors with LAPACK's sign, it leaves only the overflow in
+   the [top binade](../reflectors/range.md) of seven narrow formats. In IEEE
    arithmetic it needs only exponent manipulation and removes the restriction to
    half the range.
 2. **Use LAPACK's sign for the reflector.** It bounds every entry of the
