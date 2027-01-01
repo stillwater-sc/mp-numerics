@@ -19,13 +19,12 @@ matplotlib.
 Each result file has a `.sysinfo` sidecar that records the platform, compiler,
 sample counts and source commits.
 
-**Table 1.** Source commits of the runs reported.
+The runs reported used these source commits:
 
-| run | mp-numerics | MTL5 | Universal |
-|---|---|---|---|
-| committed results (5.21.0) | 6ffd94f | d442189 | 2d5c785 |
-| rerun, 5.22.0 | 7fedb19 | cf2f8a5 | 85172d9 |
-| rerun, main | 92e26d0 | 8b31047 | 85172d9 |
+- **Committed results, MTL5 5.21.0:** mp-numerics 6ffd94f, MTL5 d442189,
+  Universal 2d5c785.
+- **Rerun, MTL5 5.22.0:** mp-numerics 7fedb19, MTL5 cf2f8a5, Universal 85172d9.
+- **Rerun, MTL5 main:** mp-numerics 92e26d0, MTL5 8b31047, Universal 85172d9.
 
 Only the results of the first run are committed. To reproduce a run, check out
 its three commits and direct CMake to them:

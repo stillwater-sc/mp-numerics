@@ -47,8 +47,10 @@ the tail, but it is unscaled and
 | lns<32,23> | 3.1 | 2.0 | 3.1 |
 | fixpnt<32,16,sat> | 2.4×10³ | 0.9 | 2.8 |
 
-Over all inputs, the LAPACK-sign reflector stays within 8.7 eps in every type,
-and within 5.4 eps outside takums.
+Over all inputs for which the result is finite, the LAPACK-sign reflector stays
+within 8.7 eps in every type, and within 5.4 eps outside takums. The exceptions
+are the overflows in the [top binade](range.md#the-top-binade-of-narrow-formats)
+of seven narrow formats.
 
 ## The identity fallback
 

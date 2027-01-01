@@ -11,13 +11,11 @@ resolves far more than lns<32,23> does.
 
 ## Error measures
 
-| measure | definition |
-|---|---|
-| orthogonality error | ‖QᵀQ − I‖₂ |
-| length error | relative error of the entry stored in place of ‖x‖ |
-| annihilation error | size of the second entry of Qx, relative to ‖x‖ |
+- **Orthogonality error:** ‖QᵀQ − I‖₂.
+- **Length error:** the relative error of the entry stored in place of ‖x‖.
+- **Annihilation error:** the size of the second entry of Qx, relative to ‖x‖.
 
-The **orthogonality error** is the principal measure, and the figures show its
+The orthogonality error is the principal measure, and the figures show its
 largest value over all samples of an input.
 
 Errors are expressed in units of **eps**, the distance from 1 to the next larger
@@ -33,21 +31,15 @@ the range of input magnitudes over which no sample fails.
 
 ## Inputs
 
-| input | vectors | samples |
-|---|---|---|
-| base | random directions, ‖x‖ = 1 | 10,000 |
-| scale sweep | random directions, ‖x‖ = 2ᵏ | 32 per k |
-| tail sweep | (±1, ±2⁻ʲ(1 + u)), u random | 32 per j |
-| repetition, power | one operator applied k times | 8 operators |
-| repetition, product | k operators accumulated | 4 trials |
-
-- The **scale sweep** covers the whole exponent range of each type and exposes
-  overflow, underflow and loss of precision far from 1.
-- The **tail sweep** makes the second entry progressively smaller, from j = 0 to
-  eight binades beyond the type's precision. It exposes the effect of the
-  reflector's sign.
-- In the **power** test, each operator is applied up to 4,096 times to 16 unit
+- The **base** input consists of 10,000 random directions with ‖x‖ = 1.
+- The **scale sweep** uses random directions with ‖x‖ = 2ᵏ, 32 for each k. It
+  covers the whole exponent range of each type and exposes overflow, underflow
+  and loss of precision far from 1.
+- The **tail sweep** uses x = (±1, ±2⁻ʲ(1 + u)) with u random, 32 for each j. The
+  second entry becomes progressively smaller, from j = 0 to eight binades beyond
+  the type's precision. This exposes the effect of the reflector's sign.
+- In the **power** test, each of 8 operators is applied up to 4,096 times to 16 unit
   vectors, and the deviation is the change in their length. In the **product**
   test, up to 1,024 different operators are accumulated into an 8 × 8 matrix Q,
   as rotations in random planes or reflectors of random vectors of length 8,
-  and the deviation is ‖QᵀQ − I‖ in the Frobenius norm.
+  and the deviation is ‖QᵀQ − I‖ in the Frobenius norm. There are 4 trials.

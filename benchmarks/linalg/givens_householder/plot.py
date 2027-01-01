@@ -210,12 +210,23 @@ LABEL = {
     'householder_mtl5': 'Parlett sign', 'householder_textbook': 'textbook',
     'householder_lapack_pow2': 'LAPACK sign',
 }
+# The commit of the committed results. From 5.22.0 on, MTL5's own kernels are
+# the power-of-two and LAPACK-sign forms, so the names above no longer fit them.
+MTL5_BASELINE = 'd442189'
 WIDTH = 7.5
 SPAN_TYPES = ['cfloat<16,5>', 'float', 'double', 'posit<16,2>', 'posit<32,2>', 'posit<64,2>',
               'takum<32>', 'lns<32,23>', 'fixpnt<32,16,sat>', 'dd']
 SWEEP_TYPES = ['float', 'cfloat<32,8,nosub>', 'posit<32,2>', 'takum<32>', 'lns<32,23>', 'fixpnt<32,16,sat>']
 TAIL_TYPES = ['float', 'posit<16,2>', 'posit<32,2>', 'takum<32>', 'lns<32,23>', 'fixpnt<32,16,sat>']
 ACCURATE = 10   # eps: the bound outcome_bars calls accurate
+
+
+def label_mtl5(results_dir):
+    """Name MTL5's kernels neutrally unless the results are the baseline's."""
+    path = os.path.join(results_dir, 'scale.csv.sysinfo')
+    lines = open(path).read().splitlines() if os.path.exists(path) else []
+    if not any(x.startswith('mtl5_commit=' + MTL5_BASELINE) for x in lines):
+        LABEL.update(givens_mtl5='MTL5', householder_mtl5='MTL5')
 
 
 def legend_above(fig, ax, ncol):
@@ -503,6 +514,7 @@ def main():
         family_panels(tail, fams, REFLECTORS, 'param', 'j, where x = (1, 2^-j)',
                       'Tail sweep, reflectors: worst orthogonality', 'tail_reflectors_' + tag, fdir)
     repeat_panels(repeat, fdir)
+    label_mtl5(rdir)
     report_figures(scale, tail, repeat, fdir)
 
 

@@ -9,12 +9,14 @@ varied separately.
 From 16 to 256 bits, width changes the magnitude of errors but not the
 behaviour of any construction. The unscaled forms are usable over about half the
 range. The safe-scaled and power-of-two rotations are accurate to 2.2 eps
-everywhere. The Parlett-sign reflector stays within about 9 eps.
+everywhere. The Parlett-sign reflector stays within about 9 eps, except
+where it [overflows](../reflectors/range.md) in the top binade of cfloat<16,5>.
 
 ![Worst rotation error against precision for cfloats with and without subnormals](../../figures/report_cfloat_precision.svg)
 
-**Figure 1.** Worst orthogonality error of the four rotations against precision,
-for cfloats from 16 to 64 bits.
+**Figure 1.** Worst orthogonality error of the four rotations within their usable
+range, against precision, for cfloats from 16 to 64 bits. Failures, such as those
+of the unscaled rotation outside that range, are not included.
 
 Where an error does grow with precision, it does so because the absolute error
 is fixed by the exponent range. Measured in eps, it then doubles with every bit

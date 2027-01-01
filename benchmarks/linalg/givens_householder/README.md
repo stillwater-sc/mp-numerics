@@ -44,13 +44,15 @@ returns is not finite or is wrong beyond what rounding explains.
 1. **Squaring unscaled input limits an operator to about half the exponent
    range.** This holds in every type measured
    ([usable range of rotations](report/rotations/range.md)).
-2. **Scaling prevents failure, but only power-of-two scaling also preserves
-   accuracy.** Dividing by the largest entry loses accuracy near the subnormals
-   and in posits. LAPACK's thresholds protect the range, not the precision
+2. **Scaling removes most failures, but only power-of-two scaling is free of
+   them and accurate in every type.** Dividing by the largest entry loses accuracy near the subnormals
+   and in posits. LAPACK's thresholds protect the range, except in an
+   8-bit takum, but not the precision
    ([accuracy of rotations](report/rotations/accuracy.md)).
 3. **The sign of the reflector matters outside IEEE-like arithmetic.**
    Parlett's sign costs up to 8×10⁵ eps in a 64-bit posit and 3×10³ eps in
-   32-bit fixed point, while LAPACK's sign stays within 9 eps in every type
+   32-bit fixed point, while LAPACK's sign stays within 9 eps in every type,
+   wherever the result does not overflow
    ([choice of sign](report/reflectors/sign.md)).
 4. **Repeating one rotation accumulates error linearly in every number system,**
    whichever construction produced it
