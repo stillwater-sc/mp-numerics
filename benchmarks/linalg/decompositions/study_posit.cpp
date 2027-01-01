@@ -6,13 +6,13 @@
 
 namespace study {
 
-void run_posit(const problems& P, const config& cfg, results& out) {
+void add_posit(std::vector<job>& jobs) {
     using sw::universal::posit;
-    run_all<posit<8, 2>>({"posit<8,2>", "posit", "es2", 8}, P, cfg, out);
-    run_all<posit<16, 2>>({"posit<16,2>", "posit", "es2", 16}, P, cfg, out);
-    run_all<posit<32, 2>>({"posit<32,2>", "posit", "es2", 32}, P, cfg, out);
-    run_all<posit<64, 2>>({"posit<64,2>", "posit", "es2", 64}, P, cfg, out);
-    run_all<posit<16, 1>>({"posit<16,1>", "posit", "es1", 16}, P, cfg, out);
+    add<posit<8, 2>>(jobs, {"posit<8,2>", "posit", "es2", 8});
+    add<posit<16, 2>>(jobs, {"posit<16,2>", "posit", "es2", 16});
+    add<posit<32, 2>>(jobs, {"posit<32,2>", "posit", "es2", 32});
+    add<posit<64, 2>>(jobs, {"posit<64,2>", "posit", "es2", 64});
+    add<posit<16, 1>>(jobs, {"posit<16,1>", "posit", "es1", 16});
 }
 
 } // namespace study

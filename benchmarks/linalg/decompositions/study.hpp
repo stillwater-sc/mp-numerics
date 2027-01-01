@@ -1,22 +1,22 @@
 #pragma once
-// decompositions study (mp-numerics#14, part 1): QR and least squares in each
-// number type. See README.md for the method.
+// decompositions study (mp-numerics#14): QR and least squares in each number
+// type. See README.md for the method.
 //
 // Four QR methods, each returning an explicit Q (m x m) and R (m x n):
-//   householder_mtl5      mtl::qr_factor, dlarfg's sign (MTL5 5.22.0)
-//   householder_beta      sw::mp_numerics::qr_factor_stored_beta: the same
-//                         reflectors, with beta stored on the diagonal as
-//                         dgeqr2 does instead of recomputed (the remedy tested)
-//   householder_textbook  mtl::qr_factor(A, tau, tag::textbook_reflector)
-//   givens_mtl5           sw::mp_numerics::givens_qr, rotations from
-//                         mtl::math::givens_rotation
+//   householder_mtl5        mtl::qr_factor: dlarfg's sign, and the reflector's
+//                           beta stored on the diagonal (MTL5 5.23.0 and later)
+//   householder_recomputed  sw::mp_numerics::qr_factor_recomputed_pivot: the
+//                           same reflectors, applied to their own column too
+//   householder_textbook    mtl::qr_factor(A, tau, tag::textbook_reflector)
+//   givens_mtl5             sw::mp_numerics::givens_qr, rotations from
+//                           mtl::math::givens_rotation
 //
 // Four least-squares methods for min ||A x - b||:
-//   qr_householder        mtl::qr_factor, then mtl::qr_solve
-//   qr_householder_beta   qr_factor_stored_beta, then mtl::qr_solve
-//   qr_givens             sw::mp_numerics::givens_qr_solve
-//   normal_equations      A^T A and A^T b formed in T, then mtl::cholesky_factor
-//                         and mtl::cholesky_solve
+//   qr_householder             mtl::qr_factor, then mtl::qr_solve
+//   qr_householder_recomputed  qr_factor_recomputed_pivot, then mtl::qr_solve
+//   qr_givens                  sw::mp_numerics::givens_qr_solve
+//   normal_equations           A^T A and A^T b formed in T, then
+//                              mtl::cholesky_factor and mtl::cholesky_solve
 //
 // Four matrix classes, generated in qd and rounded once into T, so every type
 // factors the same matrices and everything is measured against the A the type
@@ -31,6 +31,7 @@
 #include <cmath>
 #include <cstddef>
 #include <exception>
+#include <functional>
 #include <limits>
 #include <string>
 #include <type_traits>
@@ -60,7 +61,7 @@ using report::seeded;
 
 struct type_desc {
     std::string name;     // e.g. posit<16,2>
-    std::string family;   // ieee, posit, fixpnt
+    std::string family;   // ieee, cfloat, posit, lns, fixpnt, takum, dd, qd
     std::string variant;  // e.g. es2, modulo, saturate
     int bits;
 };
@@ -68,7 +69,7 @@ struct type_desc {
 /// Sample counts and sizes. The defaults produce the committed results.
 struct config {
     int samples = 8;          // random matrices per (class, size, parameter)
-    int kappa_decades = 24;   // randsvd and graded: kappa = 10^0 .. 10^kappa_decades
+    int kappa_decades = 40;   // randsvd and graded: kappa = 10^0 .. 10^kappa_decades
     int kappa_step = 1;       // in decades
     int kappa_past_eps = 4;   // a type runs kappa up to 10^kappa_past_eps / eps
     std::vector<std::size_t> qr_sizes = {8, 16};
@@ -263,15 +264,24 @@ inline problems make_problems(const config& cfg) {
 
 // ---- moving values between qd and T ------------------------------------------
 
-/// x rounded into T: its leading two limbs, which hold 106 bits, summed in T.
-/// That can round twice, so it is not always the nearest T, but nothing
-/// depends on that: every error is measured against the value T stores.
+/// Whether T is finer than the 106 bits that two doubles hold.
+template <typename T>
+inline constexpr bool wider_than_dd = std::numeric_limits<T>::digits > 106;
+
+/// x rounded into T: its leading two limbs, which hold 106 bits, summed in T,
+/// and the other two as well for a T that is finer than that. That can round
+/// twice, so it is not always the nearest T, but nothing depends on it: every
+/// error is measured against the value T stores.
 template <typename T>
 T from_qd(const qd& x) {
     if constexpr (std::is_same_v<T, qd>) return x;
     else {
         T t(x[0]);
         if (x[1] != 0.0) t = t + T(x[1]);
+        if constexpr (wider_than_dd<T>) {
+            if (x[2] != 0.0) t = t + T(x[2]);
+            if (x[3] != 0.0) t = t + T(x[3]);
+        }
         return t;
     }
 }
@@ -313,28 +323,28 @@ matrix<qd> exact_matrix(const matrix<T>& A) {
 
 // ---- the methods, in T -------------------------------------------------------
 
-enum class qr_method { householder_mtl5, householder_beta, householder_textbook, givens_mtl5 };
-inline constexpr qr_method all_qr[] = {qr_method::householder_mtl5, qr_method::householder_beta,
+enum class qr_method { householder_mtl5, householder_recomputed, householder_textbook, givens_mtl5 };
+inline constexpr qr_method all_qr[] = {qr_method::householder_mtl5, qr_method::householder_recomputed,
                                        qr_method::householder_textbook, qr_method::givens_mtl5};
 
 inline const char* name(qr_method q) {
     switch (q) {
     case qr_method::householder_mtl5:     return "householder_mtl5";
-    case qr_method::householder_beta:     return "householder_beta";
+    case qr_method::householder_recomputed:     return "householder_recomputed";
     case qr_method::householder_textbook: return "householder_textbook";
     case qr_method::givens_mtl5:          return "givens_mtl5";
     }
     return "?";
 }
 
-enum class ls_method { qr_householder, qr_householder_beta, qr_givens, normal_equations };
-inline constexpr ls_method all_ls[] = {ls_method::qr_householder, ls_method::qr_householder_beta,
+enum class ls_method { qr_householder, qr_householder_recomputed, qr_givens, normal_equations };
+inline constexpr ls_method all_ls[] = {ls_method::qr_householder, ls_method::qr_householder_recomputed,
                                        ls_method::qr_givens, ls_method::normal_equations};
 
 inline const char* name(ls_method l) {
     switch (l) {
     case ls_method::qr_householder:   return "qr_householder";
-    case ls_method::qr_householder_beta: return "qr_householder_beta";
+    case ls_method::qr_householder_recomputed: return "qr_householder_recomputed";
     case ls_method::qr_givens:        return "qr_givens";
     case ls_method::normal_equations: return "normal_equations";
     }
@@ -357,7 +367,7 @@ factors<T> factor(qr_method method, const matrix<T>& A) {
     matrix<T> F(A);
     vector<T> tau(n);
     if (method == qr_method::householder_mtl5) mtl::qr_factor(F, tau);
-    else if (method == qr_method::householder_beta) sw::mp_numerics::qr_factor_stored_beta(F, tau);
+    else if (method == qr_method::householder_recomputed) sw::mp_numerics::qr_factor_recomputed_pivot(F, tau);
     else mtl::qr_factor(F, tau, mtl::tag::textbook_reflector{});
     // Read from tau, not from the column: when tau is 0, qr_factor still
     // stores v below the diagonal (zeros), so the column no longer shows it.
@@ -373,11 +383,11 @@ std::pair<vector<T>, bool> solve(ls_method method, const matrix<T>& A, const vec
     const std::size_t m = A.num_rows(), n = A.num_cols();
     vector<T> x(n);
     if (method == ls_method::qr_givens) return {sw::mp_numerics::givens_qr_solve(A, b), true};
-    if (method == ls_method::qr_householder || method == ls_method::qr_householder_beta) {
+    if (method == ls_method::qr_householder || method == ls_method::qr_householder_recomputed) {
         matrix<T> F(A);
         vector<T> tau(n);
         if (method == ls_method::qr_householder) mtl::qr_factor(F, tau);
-        else sw::mp_numerics::qr_factor_stored_beta(F, tau);
+        else sw::mp_numerics::qr_factor_recomputed_pivot(F, tau);
         mtl::qr_solve(F, tau, x, b);
         return {x, true};
     }
@@ -523,6 +533,12 @@ void run_qr(const type_desc& t, const problems& P, const config& cfg, results& o
     }
 }
 
+/// Whether qd can judge a solution in T: its 212 bits must leave room below
+/// T's own. qd itself and cfloat<256,19> do not qualify, and have no
+/// least-squares rows.
+template <typename T>
+inline constexpr bool qd_is_a_reference = std::numeric_limits<T>::digits < 160;
+
 template <typename T>
 void run_ls(const type_desc& t, const problems& P, const config& cfg, results& out) {
     const double eps = double(std::numeric_limits<T>::epsilon());
@@ -579,15 +595,28 @@ void run_ls(const type_desc& t, const problems& P, const config& cfg, results& o
     }
 }
 
+/// One type's share of the study. Jobs are independent and write to results of
+/// their own, so they can run in any order and on several threads.
+using job = std::function<void(const problems&, const config&, results&)>;
+
 template <typename T>
-void run_all(const type_desc& t, const problems& P, const config& cfg, results& out) {
-    run_qr<T>(t, P, cfg, out);
-    run_ls<T>(t, P, cfg, out);
+void add(std::vector<job>& jobs, const type_desc& t) {
+    jobs.push_back([t](const problems& P, const config& cfg, results& out) {
+        run_qr<T>(t, P, cfg, out);
+        if constexpr (qd_is_a_reference<T>) run_ls<T>(t, P, cfg, out);
+    });
 }
 
-// One function per family, each in its own translation unit.
-void run_ieee(const problems&, const config&, results&);
-void run_posit(const problems&, const config&, results&);
-void run_fixpnt(const problems&, const config&, results&);
+// One function per family, each in its own translation unit; cfloat is in three.
+void add_ieee(std::vector<job>&);
+void add_cfloat_narrow(std::vector<job>&);
+void add_cfloat_mid(std::vector<job>&);
+void add_cfloat_wide(std::vector<job>&);
+void add_posit(std::vector<job>&);
+void add_lns(std::vector<job>&);
+void add_fixpnt(std::vector<job>&);
+void add_takum(std::vector<job>&);
+void add_dd(std::vector<job>&);
+void add_qd(std::vector<job>&);
 
 } // namespace study

@@ -1,18 +1,24 @@
-// decompositions_study: mp-numerics#14, part 1. Factors the same qd-generated
-// matrices in each number type by QR and solves least-squares problems by QR
-// and by the normal equations, measuring the errors exactly, and writes
+// decompositions_study: mp-numerics#14. Factors the same qd-generated matrices
+// in each number type by QR and solves least-squares problems by QR and by the
+// normal equations, measuring the errors exactly, and writes
 //   qr.csv lstsq.csv   (each with a .sysinfo sidecar)
 // to the directory given as the first argument (default: the current one).
 //
-//   decompositions_study [outdir] [--quick] [--family f1,f2,...]
+//   decompositions_study [outdir] [--quick] [--family f1,f2,...] [--jobs N]
 //
-// The families are ieee, posit and fixpnt; all of them by default.
+// The families are ieee, cfloat, posit, lns, fixpnt, takum, dd and qd; all of
+// them by default. The types run on N threads (default 1), and the files do
+// not depend on N.
+#include <atomic>
 #include <chrono>
 #include <cstdio>
+#include <exception>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <mutex>
 #include <string>
+#include <thread>
 
 #include "study.hpp"
 
@@ -27,7 +33,7 @@ using report::quantile;
 
 void write_sysinfo(const std::filesystem::path& csv, const config& cfg, bool quick) {
     std::ofstream f(csv.string() + ".sysinfo");
-    report::write_provenance(f, csv.stem().string(), "mp-numerics#14 decompositions part 1");
+    report::write_provenance(f, csv.stem().string(), "mp-numerics#14 decompositions");
     auto list = [](const auto& v, auto&& show) {
         std::string s;
         for (const auto& e : v) s += (s.empty() ? "" : " ") + show(e);
@@ -83,16 +89,50 @@ void print_summary(const results& r, const config& cfg) {
                         maximum(w.bwd) / w.eps, maximum(w.bwd_col) / w.eps, maximum(w.orth) / w.eps);
 }
 
+/// Run the jobs on up to `threads` threads. The results are in the order of the
+/// jobs, whichever finishes first.
+results run_jobs(const std::vector<job>& jobs, const problems& P, const config& cfg, unsigned threads) {
+    std::vector<results> part(jobs.size());
+    std::atomic<std::size_t> next{0};
+    std::exception_ptr error;
+    std::mutex m;
+    auto work = [&] {
+        for (std::size_t i; (i = next++) < jobs.size();) {
+            try {
+                jobs[i](P, cfg, part[i]);
+                const std::lock_guard<std::mutex> lock(m);
+                if (!part[i].qr.empty()) std::fprintf(stderr, "done %s\n", part[i].qr.front().type.name.c_str());
+            } catch (...) {
+                const std::lock_guard<std::mutex> lock(m);
+                if (!error) error = std::current_exception();
+            }
+        }
+    };
+    std::vector<std::thread> pool;
+    for (unsigned t = 1; t < threads; ++t) pool.emplace_back(work);
+    work();
+    for (std::thread& t : pool) t.join();
+    if (error) std::rethrow_exception(error);
+    results r;
+    for (results& p : part) {
+        r.qr.insert(r.qr.end(), p.qr.begin(), p.qr.end());
+        r.ls.insert(r.ls.end(), p.ls.begin(), p.ls.end());
+    }
+    return r;
+}
+
 } // namespace
 
 int main(int argc, char** argv) try {
     std::filesystem::path outdir = ".";
     bool quick = false;
-    std::string families = "ieee,posit,fixpnt";
+    std::string families = "ieee,cfloat,posit,lns,fixpnt,takum,dd,qd";
+    unsigned threads = 1;
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
         if (a == "--quick") quick = true;
         else if (a == "--family" && i + 1 < argc) families = argv[++i];
+        else if (a == "--jobs" && i + 1 < argc) threads = unsigned(std::max(1, std::stoi(argv[++i])));
         else outdir = a;
     }
     config cfg;
@@ -111,11 +151,21 @@ int main(int argc, char** argv) try {
     std::fprintf(stderr, "generated %zu QR and %zu least-squares groups in %.1f s\n", P.qr.size(), P.ls.size(),
                  std::chrono::duration<double>(t1 - t0).count());
 
-    results r;
+    std::vector<job> jobs;
     auto want = [&](const char* f) { return ("," + families + ",").find(std::string(",") + f + ",") != std::string::npos; };
-    if (want("ieee"))   run_ieee(P, cfg, r);
-    if (want("posit"))  run_posit(P, cfg, r);
-    if (want("fixpnt")) run_fixpnt(P, cfg, r);
+    if (want("ieee")) add_ieee(jobs);
+    if (want("cfloat")) {
+        add_cfloat_narrow(jobs);
+        add_cfloat_mid(jobs);
+        add_cfloat_wide(jobs);
+    }
+    if (want("posit")) add_posit(jobs);
+    if (want("lns")) add_lns(jobs);
+    if (want("fixpnt")) add_fixpnt(jobs);
+    if (want("takum")) add_takum(jobs);
+    if (want("dd")) add_dd(jobs);
+    if (want("qd")) add_qd(jobs);
+    const results r = run_jobs(jobs, P, cfg, threads);
     const double sec = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
 
     write_qr(outdir / "qr.csv", r.qr);
