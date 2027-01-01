@@ -37,6 +37,7 @@ export default defineConfig({
               items: [
                 {
                   label: 'Givens and Householder',
+                  collapsed: true,   // opens on the study's own pages
                   items: [
                     { label: 'Introduction', slug: 'studies/linalg/givens-householder' },
                     {
@@ -87,7 +88,38 @@ export default defineConfig({
                     },
                   ],
                 },
-                { slug: 'studies/linalg/decompositions' },
+                {
+                  label: 'QR and least squares',
+                  collapsed: true,   // opens on the study's own pages
+                  items: [
+                    { label: 'Introduction', slug: 'studies/linalg/decompositions' },
+                    {
+                      label: 'Methods',
+                      items: [
+                        { label: 'Algorithms', slug: 'studies/linalg/decompositions/methods/algorithms' },
+                        { label: 'Test problems', slug: 'studies/linalg/decompositions/methods/problems' },
+                        { label: 'Measures', slug: 'studies/linalg/decompositions/methods/measures' },
+                      ],
+                    },
+                    {
+                      label: 'QR factorization',
+                      items: [
+                        { label: 'Backward error', slug: 'studies/linalg/decompositions/factorization/backward-error' },
+                        { label: 'Orthogonality of Q', slug: 'studies/linalg/decompositions/factorization/orthogonality' },
+                      ],
+                    },
+                    {
+                      label: 'Least squares',
+                      items: [
+                        { label: 'Conditioning and method', slug: 'studies/linalg/decompositions/least-squares/conditioning' },
+                        { label: 'Zero pivots in fixed point', slug: 'studies/linalg/decompositions/least-squares/zero-pivots' },
+                        { label: 'Rounded problems', slug: 'studies/linalg/decompositions/least-squares/rounded-problems' },
+                      ],
+                    },
+                    { slug: 'studies/linalg/decompositions/conclusions' },
+                    { slug: 'studies/linalg/decompositions/reproducibility' },
+                  ],
+                },
               ],
             },
           ],
