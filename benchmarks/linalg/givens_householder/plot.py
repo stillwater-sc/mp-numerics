@@ -222,10 +222,11 @@ ACCURATE = 10   # eps: the bound outcome_bars calls accurate
 
 
 def label_mtl5(results_dir):
-    """Name MTL5's kernels neutrally unless the results are the baseline's."""
+    """Name MTL5's kernels neutrally unless the results are the baseline's. A
+    checkout with local changes (+dirty) may hold other kernels."""
     path = os.path.join(results_dir, 'scale.csv.sysinfo')
     lines = open(path).read().splitlines() if os.path.exists(path) else []
-    if not any(x.startswith('mtl5_commit=' + MTL5_BASELINE) for x in lines):
+    if not any(x.startswith('mtl5_commit=' + MTL5_BASELINE) and not x.endswith('+dirty') for x in lines):
         LABEL.update(givens_mtl5='MTL5', householder_mtl5='MTL5')
 
 
@@ -274,21 +275,33 @@ def outcome_bars(scale_rows, d):
     save(fig, d, 'report_outcomes')
 
 
+def clean_runs(rs):
+    """The intervals of the sweep, as fractions of it, in which no sample fails.
+    Each exponent stands for the interval up to halfway to its neighbours."""
+    rs = sorted(rs, key=lambda r: float(r['param']))
+    ks = [float(r['param']) for r in rs]
+    edges = [ks[0]] + [(a + b) / 2 for a, b in zip(ks, ks[1:])] + [ks[-1]]
+    runs = []
+    for r, a, b in zip(rs, edges, edges[1:]):
+        if not clean(r):
+            continue
+        if runs and runs[-1][1] == a:
+            runs[-1][1] = b
+        else:
+            runs.append([a, b])
+    return [((a - ks[0]) / (ks[-1] - ks[0]), (b - ks[0]) / (ks[-1] - ks[0])) for a, b in runs]
+
+
 def span_bars(scale_rows, ops, name, d):
-    """Per operator, the clean band of each type within its exponent range.
+    """Per operator, the clean parts of each type's exponent range.
     An exponent where every input rounds to zero (by_type drops it) is not in
     the type's range, as in summarize.py and the report's text."""
     g = by_type(scale_rows)
     fig, axes = plt.subplots(1, len(ops), figsize=(WIDTH, 3.5), sharey=True, layout='constrained')
     for ax, o in zip(axes, ops):
         for i, t in enumerate(SPAN_TYPES):
-            rs = g[t][o]
-            ks = [float(r['param']) for r in rs]
-            good = [float(r['param']) for r in rs if clean(r)]
-            lo, hi = min(ks), max(ks)
             ax.barh(i, 1, color='#e4e4e4', height=0.65)
-            if good:
-                a, b = ((v - lo) / (hi - lo) for v in (min(good), max(good)))
+            for a, b in clean_runs(g[t][o]):
                 ax.barh(i, b - a, left=a, color=STYLE[o][0], height=0.65)
         ax.set_title(LABEL[o], fontsize=10)
         ax.set_xlim(0, 1)
@@ -460,7 +473,12 @@ def repeat_overflow(rows, d):
     for ax, (pattern, o) in zip(axes, cases):
         for suffix, label, color, ls in (('', 'IEEE', '#1f77b4', '-'), (',maxexp', 'maxexp', '#2ca02c', '--'),
                                          (',sat', 'saturating', '#d62728', '-')):
-            rs = [r for r in g[(pattern % suffix, o, 'power')] if r['dev_max'] != 'nan']
+            every = g[(pattern % suffix, o, 'power')]
+            gone = [int(r['k']) for r in every if r['dev_max'] == 'nan']
+            if gone:   # every trial overflowed: no deviation to draw
+                ax.plot(gone, [0.97] * len(gone), ls='none', marker='^', ms=5, color=color,
+                        transform=ax.get_xaxis_transform(), clip_on=False)
+            rs = [r for r in every if r['dev_max'] != 'nan']
             xs = [int(r['k']) for r in rs]
             ys = [max(float(r['dev_max']) / float(r['eps']), FLOOR) for r in rs]
             ax.plot(xs, ys, color=color, ls=ls, lw=1.5, label=label)
