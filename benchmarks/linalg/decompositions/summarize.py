@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Summarize the decompositions study's CSVs as the Markdown tables in
-README.md. Standard library only.
+"""Summarize the decompositions study's CSVs as the Markdown tables.
+Standard library only.
 
     python3 summarize.py [results-dir]      (default: results/ next to this file)
 """
@@ -89,7 +89,9 @@ def reach(rs):
 def kappa_cell(k):
     if k is None:
         return 'none'
-    return '1e%d' % math.floor(math.log10(k) + 1e-9) if k >= 10 else '%.3g' % k
+    # Two digits, not the decade below: rounding puts a stored kappa just under
+    # its decade, and 9.98e5 is not 1e5.
+    return '%.1e' % k if k >= 9.95 else '%.3g' % k
 
 
 def ls_table(rows, m, n, residual):

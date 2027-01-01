@@ -3,6 +3,9 @@
 
     python3 plot.py [results-dir] [figures-dir]
 
+The report_* figures are the ones the report shows; the others have one panel
+per type and are linked from its appendix.
+
 Needs matplotlib. The SVGs carry no date and a fixed hash salt, so the same
 CSVs give the same files.
 """
@@ -18,6 +21,8 @@ matplotlib.use('Agg')
 matplotlib.rcParams['svg.hashsalt'] = 'mp-numerics-14'
 matplotlib.rcParams['font.size'] = 8
 import matplotlib.pyplot as plt  # noqa: E402
+
+from summarize import reach  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 QR = ['householder_mtl5', 'householder_beta', 'householder_textbook', 'givens_mtl5']
@@ -120,6 +125,175 @@ def ls_figure(rows, m, n, d, name):
     save(fig, d, name)
 
 
+# ---- the report's figures ----------------------------------------------------
+# Drawn 7.5 in wide, the 720 px of the site's content column. The wrapping
+# fixed-point types give the same results as the saturating ones but for three
+# rows, and qr_factor_stored_beta the same accuracy as qr_factor, so neither
+# is drawn.
+
+WIDTH = 7.5
+REPORT_TYPES = ['float', 'double', 'long double', 'posit<8,2>', 'posit<16,1>', 'posit<16,2>', 'posit<32,2>',
+                'posit<64,2>', 'fixpnt<16,8,sat>', 'fixpnt<32,16,sat>']
+TYPE_COLOR = [('float', '#1f77b4'), ('double', '#17becf'), ('posit<16,2>', '#ff7f0e'), ('posit<32,2>', '#d62728'),
+              ('posit<64,2>', '#9467bd'), ('fixpnt<32,16,sat>', '#8c564b')]
+REPORT_LS = [('qr_householder', 'Householder QR', 'o', '-'), ('qr_givens', 'Givens QR', 'D', '--'),
+             ('normal_equations', 'normal equations', 's', '-')]
+
+
+def pick(rows, **want):
+    return [r for r in rows if all(r[k] == v for k, v in want.items())]
+
+
+def by_param(rows):
+    return sorted(rows, key=lambda r: float(r['param']))
+
+
+def legend_above(fig, ax, ncol):
+    fig.legend(*ax.get_legend_handles_labels(), loc='outside upper center', ncol=ncol, fontsize=9, frameon=False)
+
+
+def type_axis(ax, types):
+    ax.set_yticks(range(len(types)), types, fontsize=9)
+    ax.set_ylim(len(types) - 0.4, -0.6)
+    for i in range(len(types)):
+        ax.axhline(i, color='#e4e4e4', lw=0.8, zorder=0)
+
+
+def reach_figure(ls, d):
+    """The largest stored kappa up to which every solution is usable."""
+    fig, axes = plt.subplots(1, 2, figsize=(WIDTH, 4.0), sharey=True, layout='constrained')
+    for ax, res, title in zip(axes, ('zero', 'large'), ('zero residual', 'large residual (45\u00b0)')):
+        type_axis(ax, REPORT_TYPES)
+        for i, t in enumerate(REPORT_TYPES):
+            rows = pick(ls, type=t, matrix='randsvd', residual=res, m='32', n='16')
+            ax.plot([1 / float(rows[0]['eps'])] * 2, [i - 0.35, i + 0.35], color='black', lw=1.5,
+                    label='1/eps' if i == 0 else None)
+            for j, (m, label, marker, _) in enumerate(REPORT_LS):
+                k = reach(pick(rows, method=m))
+                if k is None:
+                    if j == 1:
+                        ax.text(40, i, 'none', fontsize=9, color='#8a1f1f', va='center')
+                    continue
+                ax.plot([k], [i + (j - 1) * 0.22], ls='none', marker=marker, ms=5, color=COLOR[m],
+                        label=label if i == 0 else None)
+        ax.set_xscale('log')
+        ax.set_xlim(0.5, 1e20)
+        ax.set_title(title, fontsize=10)
+        ax.tick_params(axis='x', labelsize=9)
+    fig.supxlabel('largest condition number with at most 10% error', fontsize=9)
+    legend_above(fig, axes[0], 4)
+    save(fig, d, 'report_lstsq_reach')
+
+
+def columnwise_figure(qr, d):
+    """Columnwise backward error of Householder QR against kappa."""
+    fig, axes = plt.subplots(1, 2, figsize=(WIDTH, 3.5), sharey=True, layout='constrained')
+    for ax, cls, title in zip(axes, ('randsvd', 'graded'), ('columns of similar size', 'graded columns')):
+        for t, color in TYPE_COLOR:
+            rs = by_param(pick(qr, type=t, method='householder_mtl5', matrix=cls, n='16'))
+            ax.plot([10 ** float(r['param']) for r in rs], [float(r['bwd_col_max']) / float(r['eps']) for r in rs],
+                    color=color, lw=1.5, label=t)
+        ax.set_xscale('log')
+        ax.set_yscale('log')
+        ax.set_title(title, fontsize=10)
+        ax.tick_params(labelsize=9)
+        ax.grid(axis='y', color='#eeeeee', lw=0.6)
+    fig.supxlabel('condition number', fontsize=9)
+    axes[0].set_ylabel('worst columnwise backward error (eps)', fontsize=9)
+    legend_above(fig, axes[0], 3)
+    save(fig, d, 'report_qr_columnwise')
+
+
+def orthogonality_figure(qr, d):
+    """Worst orthogonality over every matrix, per method and type."""
+    fig, ax = plt.subplots(figsize=(WIDTH, 3.8), layout='constrained')
+    type_axis(ax, REPORT_TYPES)
+    for m, label, marker in (('householder_mtl5', 'Householder, scaled', 'o'), ('givens_mtl5', 'Givens', 'D'),
+                             ('householder_textbook', 'Householder, textbook', '^')):
+        xs = [max(float(r['orth_max']) / float(r['eps']) for r in pick(qr, type=t, method=m, n='16'))
+              for t in REPORT_TYPES]
+        ax.plot(xs, range(len(xs)), ls='none', marker=marker, ms=6, color=COLOR[m], label=label)
+    ax.set_xscale('log')
+    ax.set_xlabel('worst orthogonality error of Q (eps)', fontsize=9)
+    ax.tick_params(axis='x', labelsize=9)
+    legend_above(fig, ax, 3)
+    save(fig, d, 'report_qr_orthogonality')
+
+
+def forward_figure(ls, d):
+    """Forward error against the stored kappa, by residual and type."""
+    types = ['double', 'posit<32,2>', 'fixpnt<32,16,sat>']
+    fig, axes = plt.subplots(2, 3, figsize=(WIDTH, 5.4), sharex='col', sharey='col', layout='constrained')
+    for i, (res, what) in enumerate((('zero', 'zero residual'), ('large', 'large residual'))):
+        for ax, t in zip(axes[i], types):
+            rows = pick(ls, type=t, matrix='randsvd', residual=res, m='32', n='16')
+            eps = float(rows[0]['eps'])
+            ks = [float(r['kappa_stored_p50']) for r in rows if int(r['singular']) == 0]
+            xs = [1, max(ks)]
+            for p, style, label in ((1, ':', 'kappa eps'), (2, '-.', 'kappa\u00b2 eps')):
+                ax.plot(xs, [eps * x ** p for x in xs], color='black', lw=0.9, ls=style, label=label)
+            for m, label, _, style in REPORT_LS:
+                # A row where a sample failed has no worst error to draw.
+                pts = [(float(r['kappa_stored_p50']), float(r['fwd_max'])) for r in by_param(pick(rows, method=m))
+                       if sum(int(r[k]) for k in ('singular', 'nonfinite', 'thrown', 'breakdown')) == 0]
+                ax.plot(*zip(*pts), color=COLOR[m], lw=1.5, ls=style, label=label)
+            ax.axhline(0.1, color='#bbbbbb', lw=0.8)
+            ax.set_xscale('log')
+            ax.set_yscale('log')
+            ax.set_ylim(eps / 10, 1e3)
+            ax.set_title(t + ',\n' + what, fontsize=9)
+            ax.tick_params(labelsize=8)
+    fig.supxlabel('condition number of the stored matrix', fontsize=9)
+    fig.supylabel('worst relative error of the solution', fontsize=9)
+    legend_above(fig, axes[0][0], 5)
+    save(fig, d, 'report_lstsq_error')
+
+
+def stored_figure(ls, d):
+    """The condition number a type stores, against the one generated."""
+    cases = [('hilbert', '16', '8', 'Hilbert, 16 \u00d7 8'), ('hilbert', '32', '16', 'Hilbert, 32 \u00d7 16'),
+             ('kahan', '32', '16', 'Kahan, 32 \u00d7 16')]
+    fig, axes = plt.subplots(1, 3, figsize=(WIDTH, 3.8), sharey=True, sharex=True, layout='constrained')
+    for ax, (cls, m, n, title) in zip(axes, cases):
+        type_axis(ax, REPORT_TYPES)
+        rows = pick(ls, matrix=cls, m=m, n=n, method='qr_householder', residual='zero')
+        theta = min(float(r['param']) for r in rows)
+        rows = {r['type']: r for r in rows if float(r['param']) == theta}
+        ax.axvline(float(rows['double']['kappa']), color='black', lw=1.2, ls='--', label='generated')
+        good = [(float(rows[t]['kappa_stored_p50']), i) for i, t in enumerate(REPORT_TYPES)
+                if int(rows[t]['singular']) == 0]
+        ax.plot(*zip(*good), ls='none', marker='o', ms=6, color='#1f77b4', label='stored')
+        for i, t in enumerate(REPORT_TYPES):
+            if int(rows[t]['singular']):
+                ax.text(3, i, 'singular', fontsize=9, color='#8a1f1f', va='center')
+        ax.set_xscale('log')
+        ax.set_xlim(1, 1e21)
+        ax.set_title(title, fontsize=10)
+        ax.tick_params(axis='x', labelsize=9)
+    fig.supxlabel('condition number', fontsize=9)
+    legend_above(fig, axes[0], 2)
+    save(fig, d, 'report_stored_kappa')
+
+
+def report_figures(qr, ls, d):
+    # They compare fixed types at fixed sizes, so a run restricted with --family
+    # or --quick cannot draw them; the per-type figures above still can.
+    missing = set(REPORT_TYPES) - ({r['type'] for r in qr} & {r['type'] for r in ls})
+    if not pick(qr, n='16'):
+        missing.add('QR at n = 16')
+    for m, n in (('16', '8'), ('32', '16')):
+        if not pick(ls, m=m, n=n):
+            missing.add('least squares at %s x %s' % (m, n))
+    if missing:
+        print('skipped the report figures: no results for', ', '.join(sorted(missing)))
+        return
+    reach_figure(ls, d)
+    columnwise_figure(qr, d)
+    orthogonality_figure(qr, d)
+    forward_figure(ls, d)
+    stored_figure(ls, d)
+
+
 def main():
     d = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 'results')
     out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, 'figures')
@@ -131,6 +305,7 @@ def main():
     qr_figure(qr, n, 'orth_max', 'QR orthogonality ||Q^T Q - I||', out, 'qr_orthogonality_n%d' % n)
     m, k = max({(int(r['m']), int(r['n'])) for r in ls})
     ls_figure(ls, m, k, out, 'lstsq_forward_%dx%d' % (m, k))
+    report_figures(qr, ls, out)
 
 
 if __name__ == '__main__':
