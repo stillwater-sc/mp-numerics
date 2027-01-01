@@ -29,12 +29,13 @@ Any intermediate in that zone carries its error into the result:
 
 ## Thresholds that know where precision ends
 
-The safe-scaled rotation squares its input unscaled only if the square cannot
-fall below the smallest *normal* value of the type. For dd and qd that value is
+The safe-scaled rotation scales its input whenever the larger square could fall
+below the smallest *normal* value of the type. For dd and qd that value is
 defined as the smallest magnitude at which all components are fully precise,
 2⁻⁹⁶⁹ and 2⁻⁸⁶³, and not as the smallest normal double. With thresholds derived
-from it, no square enters the zone, and the rotation is accurate to 2.0 eps in dd
-and 0.13 eps in qd over the whole range.
+from it, the larger square always stays out of the zone. The smaller one can
+still enter it, but is then negligible in the sum. The rotation is accurate to
+2.0 eps in dd and 0.13 eps in qd over the whole range.
 
 This is the same role that the smallest normal value plays in an IEEE format:
 below it, results are still representable but lose precision. Posits and takums
