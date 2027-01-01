@@ -275,7 +275,9 @@ def outcome_bars(scale_rows, d):
 
 
 def span_bars(scale_rows, ops, name, d):
-    """Per operator, the clean band of each type within its exponent range."""
+    """Per operator, the clean band of each type within its exponent range.
+    An exponent where every input rounds to zero (by_type drops it) is not in
+    the type's range, as in summarize.py and the report's text."""
     g = by_type(scale_rows)
     fig, axes = plt.subplots(1, len(ops), figsize=(WIDTH, 3.5), sharey=True, layout='constrained')
     for ax, o in zip(axes, ops):
