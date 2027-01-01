@@ -15,9 +15,10 @@ its input, which is examined
 - **Forward error:** ‖x − x̂‖ / ‖x‖ for the computed solution x̂, where the
   reference x is computed by QR in quad-double arithmetic.
 
-The first three are evaluated without rounding error. All entries are converted
-to exact floating-point expansions, the sums are formed exactly, and the result
-is rounded once.
+For the first three, every entry of A − QR and QᵀQ − I is formed exactly, with
+floating-point expansions, and rounded once to double precision. The norms are
+then computed in double precision, whose rounding error is negligible beside the
+quantities measured.
 
 Backward and orthogonality errors are stated in units of **eps**, the distance
 from 1 to the next larger value of the type. Figures and tables give the worst

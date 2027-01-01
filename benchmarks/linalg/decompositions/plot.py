@@ -276,9 +276,14 @@ def stored_figure(ls, d):
 
 
 def report_figures(qr, ls, d):
-    # They compare fixed types, so a run restricted with --family cannot draw
-    # them; the per-type figures above still can.
-    missing = set(REPORT_TYPES) - {r['type'] for r in qr}
+    # They compare fixed types at fixed sizes, so a run restricted with --family
+    # or --quick cannot draw them; the per-type figures above still can.
+    missing = set(REPORT_TYPES) - ({r['type'] for r in qr} & {r['type'] for r in ls})
+    if not pick(qr, n='16'):
+        missing.add('QR at n = 16')
+    for m, n in (('16', '8'), ('32', '16')):
+        if not pick(ls, m=m, n=n):
+            missing.add('least squares at %s x %s' % (m, n))
     if missing:
         print('skipped the report figures: no results for', ', '.join(sorted(missing)))
         return

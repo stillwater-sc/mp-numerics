@@ -4,8 +4,8 @@
 backward stable in IEEE arithmetic. This report measures how far that holds in
 12 number types: three hardware IEEE formats, five posits and four fixed-point
 types. Householder and Givens QR are compared on matrices of known condition
-number, and both are compared with the normal equations. All errors of the
-factorization are measured exactly. Householder QR with a scaled reflector and
+number, and both are compared with the normal equations. The residuals of the
+factorization are formed exactly, entry by entry. Householder QR with a scaled reflector and
 Givens QR are normwise stable in every floating-point type. In posits they lose
 the columnwise stability that IEEE arithmetic gives them, and an unscaled
 reflector loses orthogonality altogether. In least squares, the choice between

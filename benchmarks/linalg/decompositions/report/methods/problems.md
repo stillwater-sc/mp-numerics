@@ -2,8 +2,11 @@
 
 ## Matrices
 
-Every matrix is generated in quad-double arithmetic and rounded once into each
-type, so that all types factor the same matrices. Four classes are used.
+Every matrix is generated in quad-double arithmetic and then rounded into each
+type, so that all types start from the same matrices. An entry is converted as
+the sum of its two leading components, which can round twice. This does not
+affect the results, because all errors are measured against the matrix that the
+type stores. Four classes are used.
 
 - **Prescribed singular values** (`randsvd`). A = UΣVᵀ, with random orthogonal U
   and V and singular values that decrease geometrically from 1 to 1/κ. Its
@@ -25,11 +28,16 @@ QR is measured on 8 × 8 and 16 × 16 matrices, and least squares on 16 × 8 and
 
 ## Right-hand sides
 
-Each least-squares matrix is paired with two right-hand sides:
+Each least-squares matrix is paired with two right-hand sides, named after the
+residual of the problem as generated:
 
 - **Zero residual.** b = Ax for a random unit vector x.
 - **Large residual.** A component orthogonal to the range of A, as long as Ax, is
   added. The angle between b and the range of A is then 45°.
+
+The matrix and the right-hand side are rounded into the type separately. The
+stored problem of a zero-residual pair can therefore have a small residual, of
+the order of the rounding error.
 
 ## Number types
 

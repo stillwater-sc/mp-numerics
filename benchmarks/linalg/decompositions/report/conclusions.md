@@ -22,8 +22,11 @@
 The question posed in the introduction has a different answer for each measure.
 Orthogonality is decided by the method, through the scaling of the reflector. The
 columnwise backward error on graded matrices is decided by the type. The limit of
-a least-squares solution depends on both: the type sets eps, and the method and
-the residual determine whether the limit is 1/eps or its square root.
+a least-squares solution depends on both. In the IEEE types and in posits of 16
+bits or more, the type sets eps, and the method and the residual determine
+whether the limit is near 1/eps or near its square root. Fixed point falls short
+of this: with QR and a zero residual, fixpnt<32,16> is usable up to 10² to 10³,
+although its 1/eps is 6.6×10⁴.
 
 ## Limits of this study
 

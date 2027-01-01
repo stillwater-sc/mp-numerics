@@ -10,11 +10,14 @@ into each type, against that of the generated matrix. For Kahan's matrix the
 median of eight samples is shown, and *singular* means that at least one sample
 became singular.
 
-## Ill-conditioned matrices do not survive rounding
+## Rounding changes ill-conditioned matrices
 
-A matrix with a condition number far above 1/eps cannot be represented faithfully.
-Rounding perturbs its smallest singular values by about eps, which usually
-replaces it by a better-conditioned neighbour. The 16 × 8 Hilbert matrix has a
+Rounding the entries of a matrix perturbs its singular values by about eps times
+its norm. If the condition number is far above 1/eps, the smallest singular values
+are smaller than this perturbation, and the stored matrix is usually a
+better-conditioned neighbour of the original. Matrices whose entries the type
+represents exactly, such as a diagonal matrix of powers of two, are not
+affected. The 16 × 8 Hilbert matrix has a
 condition number of 6.5×10⁸. Stored as posit<16,2> it has one of 8.0×10⁴, and as
 fixpnt<16,8> one of 720.
 
@@ -29,8 +32,9 @@ are therefore measured against the solution of that problem. A small forward
 error does not imply that the original problem has been solved: that requires a
 type whose precision matches the condition number of the data.
 
-**Table 1.** Forward error on the 16 × 8 Hilbert matrix with zero residual,
-against the exact solution of the stored problem. A dash marks a breakdown of the
+**Table 1.** Forward error on the 16 × 8 Hilbert matrix, for the right-hand side
+generated with zero residual, against the quad-double solution of the stored
+problem. A dash marks a breakdown of the
 Cholesky factorization.
 
 | type | stored κ | Householder | Givens | normal eq. |
