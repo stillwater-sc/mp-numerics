@@ -15,7 +15,9 @@ sample fails.
 The square a² overflows once |a| exceeds the square root of the largest value,
 and underflows below the square root of the smallest. The unscaled rotation is
 therefore usable over the middle half of the range in every type of 16 bits or
-more. In `float` the usable exponents are −74 to 63, out of −149 to 127.
+more. In `float` the usable exponents are −74 to 63, out of −149 to 127. In
+posit<16,2> they are −26 to 26. Exponents −28 and 28 also succeed, but −27 and 27
+fail in every sample, which leaves the gaps in Figure 1.
 
 The form of the failure depends on the arithmetic:
 

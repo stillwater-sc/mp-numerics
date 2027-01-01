@@ -17,7 +17,8 @@ and binary16.
 
 The safe-scaled rotation and the Parlett-sign reflector both allow intermediates
 far from 1. In a posit, a wider type has a wider range and hence more bits to
-lose, so the error in eps increases with width. A 64-bit posit with the
+lose. The error in eps then increases with width, for the rotation on the scale
+sweep and for the reflector on the tail sweep. A 64-bit posit with the
 safe-scaled rotation reaches 5×10⁸ eps, although the same construction is
 accurate to 2 eps in binary64.
 
@@ -46,7 +47,8 @@ comparable to those in IEEE-like formats.
 
 ## The 8-bit takum
 
-At the 8-bit width, takum<8> has an eps of 1/8, and a finite result is
-counted as failed only when its error exceeds 2. Most of the distinctions drawn in this
-report are not resolved at that precision. It is nevertheless the only type in
+At the 8-bit width, takum<8> has an eps of 1/8. A finite result is counted as
+failed only when its error exceeds 2; infinite and NaN results always count as
+failures. Most of the distinctions drawn in this report are not resolved at that
+precision. It is nevertheless the only type in
 which the safe-scaled rotation fails.
