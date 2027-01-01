@@ -50,7 +50,7 @@ whose results are kept.
 ## Run a study
 
 Each study under `benchmarks/` is one executable, a `summarize.py` that prints
-the tables in its README, and a `plot.py` that draws its figures. For the
+its results for every type, and a `plot.py` that draws its figures. For the
 Givens/Householder study:
 
 ```bash

@@ -65,6 +65,18 @@ comes from two places:
   and any other relative link (results, sources, scripts) is sent to the file
   on GitHub. Write figure links as `figures/<name>.svg` so they render on
   GitHub too.
+- A longer study is a report of several pages. Its `README.md` is the
+  introduction, with an index of the sections, and each section is a file under
+  the study's `report/`, published below the study's slug
+  (`report/rotations/range.md` -> `<slug>/rotations/range/`). `sync-content.mjs`
+  finds the files; list them in the sidebar by hand.
+  `benchmarks/linalg/givens_householder` is the example.
+
+Write studies in the tone of a scientific report, as short pages on one subject
+each. No table is longer than 10 to 12 rows, or so wide that it scrolls or wraps
+its labels in the 720 px content column. Compare qualitatively with graphs, and
+use tables only for quantitative comparisons. Complete per-type data stays in
+the CSVs.
 
 To add a page: write it in `docs/<section>/` with an H1 and no frontmatter,
 add it to `FILE_MAP`, and add it to `sidebar` in `docs-site/astro.config.mjs`

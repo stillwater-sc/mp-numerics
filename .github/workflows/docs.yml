@@ -12,6 +12,7 @@ on:
       - 'docs/**'
       - 'docs-site/**'
       - 'benchmarks/**/README.md'
+      - 'benchmarks/**/report/**'
       - 'benchmarks/**/figures/**'
       - '.github/workflows/docs.yml'
   pull_request:
