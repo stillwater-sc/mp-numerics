@@ -473,7 +473,12 @@ def repeat_overflow(rows, d):
     for ax, (pattern, o) in zip(axes, cases):
         for suffix, label, color, ls in (('', 'IEEE', '#1f77b4', '-'), (',maxexp', 'maxexp', '#2ca02c', '--'),
                                          (',sat', 'saturating', '#d62728', '-')):
-            rs = [r for r in g[(pattern % suffix, o, 'power')] if r['dev_max'] != 'nan']
+            every = g[(pattern % suffix, o, 'power')]
+            gone = [int(r['k']) for r in every if r['dev_max'] == 'nan']
+            if gone:   # every trial overflowed: no deviation to draw
+                ax.plot(gone, [0.97] * len(gone), ls='none', marker='^', ms=5, color=color,
+                        transform=ax.get_xaxis_transform(), clip_on=False)
+            rs = [r for r in every if r['dev_max'] != 'nan']
             xs = [int(r['k']) for r in rs]
             ys = [max(float(r['dev_max']) / float(r['eps']), FLOOR) for r in rs]
             ax.plot(xs, ys, color=color, ls=ls, lw=1.5, label=label)
