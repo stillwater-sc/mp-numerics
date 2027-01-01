@@ -46,8 +46,8 @@ returns is not finite or is wrong beyond what rounding explains.
    ([usable range of rotations](report/rotations/range.md)).
 2. **Scaling removes most failures, but only power-of-two scaling is free of
    them and accurate in every type.** Dividing by the largest entry loses accuracy near the subnormals
-   and in posits. LAPACK's thresholds protect the range, except in an
-   8-bit takum, but not the precision
+   and in posits. LAPACK's thresholds work in every IEEE-like
+   format and in double-double, but not in posits, takums and fixed point
    ([accuracy of rotations](report/rotations/accuracy.md)).
 3. **The sign of the reflector matters outside IEEE-like arithmetic.**
    Parlett's sign costs up to 8×10⁵ eps in a 64-bit posit and 3×10³ eps in
@@ -105,4 +105,3 @@ returns is not finite or is wrong beyond what rounding explains.
 
 - [Reproducibility and data](report/appendices/reproducibility.md): running the
   study, provenance, and the complete data
-- [Defects found in Universal](report/appendices/universal-defects.md)

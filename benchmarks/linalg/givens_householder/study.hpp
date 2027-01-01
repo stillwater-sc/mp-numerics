@@ -229,21 +229,13 @@ void run_base(const type_desc& t, const config& cfg, results& out) {
     }
 }
 
-/// The largest finite value of T. numeric_limits<dd>::max() is an infinity in
-/// Universal, so dd takes double's, which it holds exactly.
-template <typename T>
-T largest() {
-    if constexpr (std::is_same_v<T, sw::universal::dd>) return T(std::numeric_limits<double>::max());
-    else return std::numeric_limits<T>::max();
-}
-
 /// The exponents k of the scale sweep: every k for a short range, otherwise
 /// an even grid with the six exponents at each end added.
 template <typename T>
 std::vector<int> scale_grid(const config& cfg) {
     using L = std::numeric_limits<T>;
     using sw::mp_numerics::binary_exponent;
-    const int lo = binary_exponent(L::denorm_min()), hi = binary_exponent(largest<T>());
+    const int lo = binary_exponent(L::denorm_min()), hi = binary_exponent(L::max());
     std::vector<int> ks;
     if (hi - lo <= cfg.scale_points) {
         for (int k = lo; k <= hi; ++k) ks.push_back(k);

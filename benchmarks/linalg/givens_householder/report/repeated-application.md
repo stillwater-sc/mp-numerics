@@ -17,7 +17,7 @@ A rounded rotation stretches or shrinks every vector by a fixed factor of about
 linearly in k. This holds in every number system, and the constructions perform
 similarly, because their errors at ordinary magnitudes are similar. After 4,096
 applications the median deviation over the types of 16 bits or more is
-1.6×10³ eps for the power-of-two rotation, and the largest is 3.3×10⁴ eps.
+1.5×10³ eps for the power-of-two rotation, and the largest is 3.3×10⁴ eps.
 
 A reflector is its own inverse, so successive errors can cancel. Whether they do
 depends on the individual operator and on the type. In Figure 1, the deviation
@@ -27,7 +27,7 @@ the other three types.
 ## Different operators accumulated
 
 When the operators differ, their errors are largely independent, and growth is
-much slower. After 1,024 operators the deviation is between 30 and 540 eps in
+much slower. After 1,024 operators the deviation is between 20 and 520 eps in
 every construction and every type of 16 bits or more, with the exception of
 quad-double, which stays near 1 to 3 eps.
 

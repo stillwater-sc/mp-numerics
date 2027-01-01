@@ -20,10 +20,8 @@ namespace sw::mp_numerics {
 /// double's first takes steps of 2^(512 * 2^i), formed by squaring 2^512 and
 /// so exact, to keep the cost logarithmic in |k|.
 ///
-/// dd and qd scale limb by limb with their own ldexp instead. Their product
-/// is not safe near double's overflow threshold: Universal's Dekker split
-/// rounds the high half of a value near DBL_MAX up to 2^1024, so
-/// dd(DBL_MAX) * 2^-512 is a NaN.
+/// dd and qd scale limb by limb with their own ldexp instead, which is exact
+/// and needs no product.
 template <typename T>
 T scale_pow2(T x, int k) {
     if constexpr (std::is_same_v<T, sw::universal::dd> || std::is_same_v<T, sw::universal::qd>)
