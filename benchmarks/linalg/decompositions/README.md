@@ -4,7 +4,7 @@
 backward stable in IEEE arithmetic. This report measures how far that holds in
 61 number types: IEEE-like formats from 8 to 256 bits, posits, takums,
 logarithmic and fixed-point numbers, and double-double and quad-double. It covers
-QR factorization, least squares, the Hessenberg and Schur forms, and the singular value
+QR factorization of dense and structured matrices, least squares, the Hessenberg and Schur forms, and the singular value
 decomposition. Householder and
 Givens QR are compared on matrices of known condition
 number, and both are compared with the normal equations. The residuals of every
@@ -17,7 +17,9 @@ and Givens, which reach condition numbers within a factor of ten of each other
 in every type. The Hessenberg and Schur forms are normwise accurate in every
 floating-point, posit, takum and logarithmic type. Of two singular value
 decompositions, one-sided Jacobi computes small singular values of graded matrices that
-Golub–Kahan loses, and it does so in posits and takums too.
+Golub–Kahan loses, and it does so in posits and takums too. On band matrices Householder and
+Givens QR create the same fill-in, and only for structures such as an arrow matrix do rotations preserve zeros
+that reflectors fill.
 
 ## The question
 
@@ -33,9 +35,7 @@ what becomes of those differences in an algorithm that applies many operators:
 - Is that limit set by the method or by the type?
 - Does an iterative decomposition still converge in a narrow or tapered type?
 - Are small singular values computed accurately, and by which method?
-
-Banded matrices follow in a later part of the
-series ([#14](https://github.com/stillwater-sc/mp-numerics/issues/14)).
+- Do rotations preserve the zeros of a structured matrix better than reflectors do?
 
 ## Principal results
 
@@ -76,6 +76,10 @@ has a relative error of at most 10%, for 32 × 16 problems. The vertical bar mar
 9. **Jacobi needed three corrections to hold outside IEEE arithmetic.** It is now
    backward stable in every number system but fixed point, where its errors are larger
    ([accuracy](report/svd/accuracy.md), [convergence](report/svd/convergence.md)).
+10. **Rotations preserve zeros better only for some structures.** On band matrices both
+    methods create the same fill-in, at a cost that differs by a factor of about two at most. On an arrow matrix the first
+    reflector fills the matrix, and Givens takes 57 times fewer operations at n = 256
+    ([fill-in and operation counts](report/structured/cost.md)).
 
 ## Contents
 
@@ -95,6 +99,12 @@ has a relative error of at most 10%, for 32 × 16 problems. The vertical bar mar
   precision and narrow exponent ranges
 - [Orthogonality](report/factorization/orthogonality.md): the effect of scaling
   the reflector
+
+**Structured matrices**
+
+- [Fill-in and operation counts](report/structured/cost.md): band, Hessenberg, periodic and
+  arrow matrices
+- [Accuracy](report/structured/accuracy.md): errors by type and structure
 
 **Least squares**
 

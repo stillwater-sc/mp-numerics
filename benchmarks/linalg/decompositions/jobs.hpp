@@ -4,6 +4,7 @@
 #include <functional>
 #include <vector>
 
+#include "band.hpp"
 #include "schur.hpp"
 #include "study.hpp"
 #include "svd.hpp"
@@ -23,6 +24,7 @@ void add(std::vector<job>& jobs, const type_desc& t) {
         }
         if (cfg.schur) run_schur<T>(t, P, cfg, out);
         if (cfg.svd) run_svd<T>(t, P, cfg, out);
+        if (cfg.band) run_band<T>(t, P, cfg, out);
     });
 }
 

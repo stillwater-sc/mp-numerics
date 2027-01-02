@@ -109,6 +109,13 @@ export default defineConfig({
                       ],
                     },
                     {
+                      label: 'Structured matrices',
+                      items: [
+                        { label: 'Fill-in and operation counts', slug: 'studies/linalg/decompositions/structured/cost' },
+                        { label: 'Accuracy', slug: 'studies/linalg/decompositions/structured/accuracy' },
+                      ],
+                    },
+                    {
                       label: 'Least squares',
                       items: [
                         { label: 'Conditioning and method', slug: 'studies/linalg/decompositions/least-squares/conditioning' },

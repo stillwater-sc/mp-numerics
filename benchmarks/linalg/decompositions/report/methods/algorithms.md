@@ -21,6 +21,19 @@ Four methods compute A = QR, with Q formed explicitly.
   factorization itself is implemented in mp-numerics. Because its rotations are
   MTL5's own, a difference from Householder QR reflects the method.
 
+## QR of structured matrices
+
+Two methods compute A = QR for a matrix with many zeros. Both skip the rows and columns that
+are zero, and are implemented in mp-numerics from MTL5's reflectors and rotations.
+
+- **Householder** (`householder`). One reflector acts on the rows that are nonzero in the
+  column. It is applied as in LAPACK's `dlarf`.
+- **Givens** (`givens`). Each nonzero entry is eliminated against the next nonzero row
+  above it, from the bottom up.
+
+Operations are counted by running both on a `double` that counts them. Additions,
+multiplications, divisions, square roots and scalings by a power of two count as one each.
+
 ## Least squares
 
 Four methods minimize ‖Ax − b‖.
