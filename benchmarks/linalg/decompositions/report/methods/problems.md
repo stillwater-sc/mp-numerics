@@ -27,8 +27,8 @@ that comes first. There
 are eight random matrices for each class, size and parameter, and a single
 Hilbert matrix for each size.
 
-QR and the Hessenberg and Schur forms are measured on 8 × 8 and 16 × 16 matrices, and least squares on 16 × 8 and
-32 × 16 problems.
+All decompositions are measured on 8 × 8 and 16 × 16 matrices, and least squares on
+16 × 8 and 32 × 16 problems.
 
 ## Right-hand sides
 
@@ -68,8 +68,8 @@ the Schur iteration fails on. The figures show the
 saturating types.
 
 The least-squares reference solution is computed in quad-double arithmetic, which
-is too coarse to judge `qd` itself and cfloat<256,19>. These types appear in the
-results for the decompositions only. For cfloat<128,15>, the widest type judged, a comparison with
+is too coarse to judge `qd` itself and cfloat<256,19>. These types have no least-squares
+results, and no errors of singular values. For cfloat<128,15>, the widest type judged, a comparison with
 256-bit arithmetic puts the error of the reference below 10⁻²⁸ on the matrices with
 columns of similar size, at every condition number.
 

@@ -22,8 +22,14 @@
 8. **Use the Schur form in any floating-point type or posit, but not in fixed
    point.** Elsewhere its backward error is a modest multiple of eps. In fixed point
    the iteration can fail to converge, even for an orthogonal matrix.
-9. **Test an iteration in narrow and tapered types, and not only in IEEE formats.** Both
-   defects found here were invisible in `float` and `double`.
+9. **Use one-sided Jacobi when small singular values matter.** For columns of very different
+   size it computes them to high relative accuracy, and Golub–Kahan does not. In posits,
+   the accuracy still falls with the size of the column.
+10. **Accumulate the right singular vectors in a wider type when A is held in 8 bits.** In
+    the 8-bit type itself one-sided Jacobi leaves them without useful orthogonality, and
+    those of Golub–Kahan are also inaccurate.
+11. **Test an iteration in narrow and tapered types, and not only in IEEE formats.** The
+    defects found here were hidden, or nearly so, in `float` and `double`.
 
 ## Method or type
 

@@ -9,11 +9,11 @@ python3 benchmarks/linalg/decompositions/summarize.py results/
 python3 benchmarks/linalg/decompositions/plot.py results/ figures/
 ```
 
-The full run takes about 10 minutes on ten threads, most of it spent on exact
+The full run takes about 15 minutes on ten threads, most of it spent on exact
 measurement and on condition numbers in quad-double arithmetic. The number of
-threads, set by `--jobs`, does not affect the results. The option `--study qr` or
-`--study schur` runs one half of the study, in which the least-squares problems belong to `qr`. The option `--quick` runs a
-small sample, and `--family ieee,posit` selects families, out of `ieee`, `cfloat`,
+threads, set by `--jobs`, does not affect the results. The option `--study` selects parts
+of the study, out of `qr`, `schur` and `svd`. The least-squares problems belong to `qr`.
+The option `--quick` runs a small sample, and `--family ieee,posit` selects families, out of `ieee`, `cfloat`,
 `posit`, `lns`, `fixpnt`, `takum`, `dd` and `qd`.
 `plot.py` requires matplotlib.
 
@@ -27,6 +27,11 @@ and MTL5 f52b129. The Hessenberg and Schur forms used mp-numerics ada7f26 and MT
 [convergence](eigen/convergence.md). The results before the correction were obtained with
 `--study schur` and MTL5 f52b129, and are not in the repository.
 
+The singular value decompositions used mp-numerics 4d33ecf and MTL5 a62d2a7, the first
+version with the corrections described under [convergence](svd/convergence.md). The results
+before the corrections were obtained with `--study svd` and MTL5 5c932ab, and are not in the
+repository.
+
 Random inputs are seeded from the class, size, parameter and sample index, and
 not from the type, so every type receives the same matrices.
 
@@ -39,8 +44,8 @@ AArch64, changes the last digits.
 The report shows selected types and sizes. The complete data are in the
 repository:
 
-- [`qr.csv`](../results/qr.csv), [`lstsq.csv`](../results/lstsq.csv) and
-  [`schur.csv`](../results/schur.csv) hold one row per type, method, matrix class, size
+- [`qr.csv`](../results/qr.csv), [`lstsq.csv`](../results/lstsq.csv),
+  [`schur.csv`](../results/schur.csv) and [`svd.csv`](../results/svd.csv) hold one row per type, method, matrix class, size
   and condition number.
 - [`summarize.py`](../summarize.py) prints the worst errors and usable ranges of
   every type and method.

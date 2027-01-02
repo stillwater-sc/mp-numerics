@@ -124,6 +124,14 @@ export default defineConfig({
                         { label: 'Convergence', slug: 'studies/linalg/decompositions/eigen/convergence' },
                       ],
                     },
+                    {
+                      label: 'Singular values',
+                      items: [
+                        { label: 'Accuracy', slug: 'studies/linalg/decompositions/svd/accuracy' },
+                        { label: 'Small singular values', slug: 'studies/linalg/decompositions/svd/small-singular-values' },
+                        { label: 'Convergence', slug: 'studies/linalg/decompositions/svd/convergence' },
+                      ],
+                    },
                     { slug: 'studies/linalg/decompositions/conclusions' },
                     { slug: 'studies/linalg/decompositions/reproducibility' },
                   ],

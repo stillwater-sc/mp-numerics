@@ -59,10 +59,10 @@ applications/
 benchmarks/
   integration/                   # accuracy-per-unit-time across number systems
   linalg/givens_householder/     # one rotation or reflector at a time, per type (#13)
-  linalg/decompositions/         # QR, least squares and Schur across number types (#14)
+  linalg/decompositions/         # QR, least squares, Schur and SVD across number types (#14)
 tests/
   integration/                   # composite Simpson smoke test across types
-  linalg/                        # exact read-out; rotations, reflectors, QR, Schur
+  linalg/                        # exact read-out; rotations, reflectors, QR, Schur, SVD
   roots/ interpolation/ optimization/ approximation/   # (no tests yet -- roadmap)
 docs/roadmap.md                  # milestones and migration plan
 docs/ docs-site/                 # the published site: content, and the Astro/Starlight build
