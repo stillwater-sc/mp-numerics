@@ -4,22 +4,23 @@
 
 ```bash
 cmake --build build --target decompositions_study
-./build/benchmarks/linalg/decompositions/decompositions_study results/
+./build/benchmarks/linalg/decompositions/decompositions_study results/ --jobs 8
 python3 benchmarks/linalg/decompositions/summarize.py results/
 python3 benchmarks/linalg/decompositions/plot.py results/ figures/
 ```
 
-The full run takes about 11 minutes on one core, most of it spent on exact
-measurement and on condition numbers in quad-double arithmetic. The option
-`--quick` runs a small sample, and `--family ieee,posit,fixpnt` selects families.
+The full run takes about 8 minutes on ten threads, most of it spent on exact
+measurement and on condition numbers in quad-double arithmetic. The number of
+threads, set by `--jobs`, does not affect the results. The option `--quick` runs a
+small sample, and `--family ieee,posit` selects families, out of `ieee`, `cfloat`,
+`posit`, `lns`, `fixpnt`, `takum`, `dd` and `qd`.
 `plot.py` requires matplotlib.
 
 ## Provenance
 
 Each result file has a `.sysinfo` sidecar that records the platform, compiler,
 sample counts and source commits. The committed results were produced with
-mp-numerics 3f2d4f7, MTL5 cf2f8a5 (version 5.22.0) and Universal b1a135a, using
-GCC 15 on x86-64.
+mp-numerics 5fe0fca, MTL5 f52b129 and Universal 39007ba, using GCC 15 on x86-64.
 
 Random inputs are seeded from the class, size, parameter and sample index, and
 not from the type, so every type receives the same matrices.
@@ -40,7 +41,7 @@ repository:
 
 ## Supplementary figures
 
-These figures have one panel for each of the 12 types.
+These figures have one panel for each of 20 representative types.
 
 - [Columnwise backward error, n = 16](../figures/qr_backward_n16.svg)
 - [Orthogonality of Q, n = 16](../figures/qr_orthogonality_n16.svg)

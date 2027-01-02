@@ -53,7 +53,7 @@ include/sw/mp_numerics/
   exact.hpp                      # exact read-out of binary number types (ereal expansions)
   rotations.hpp reflectors.hpp   # Givens rotations and Householder reflectors, four scalings
   operator_metrics.hpp           # exact error measures of a rotation or reflector
-  givens_qr.hpp householder_qr.hpp  # Givens QR; Householder QR storing beta as dgeqr2 does
+  givens_qr.hpp householder_qr.hpp  # Givens QR; Householder QR that recomputes its pivots
 applications/
   integration/simpson_precision/ # quadrature error across number precisions
 benchmarks/

@@ -18,7 +18,8 @@ its input, which is examined
 For the first three, every entry of A − QR and QᵀQ − I is formed exactly, with
 floating-point expansions, and rounded once to double precision. The norms are
 then computed in double precision, whose rounding error is negligible beside the
-quantities measured.
+quantities measured. Values of an lns are not binary fractions, and are read
+through double precision, which is far finer than the types tested.
 
 Backward and orthogonality errors are stated in units of **eps**, the distance
 from 1 to the next larger value of the type. Figures and tables give the worst
