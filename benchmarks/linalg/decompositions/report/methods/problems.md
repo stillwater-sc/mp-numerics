@@ -19,7 +19,8 @@ type stores. Four classes are used.
   determines the condition number.
 
 In the first two classes the condition number κ increases by decades from 1 to
-10²⁴. Each type stops four decades past the reciprocal of its precision. There
+10⁴⁰. Each type stops four decades past the reciprocal of its precision, where
+that comes first. There
 are eight random matrices for each class, size and parameter, and a single
 Hilbert matrix for each size.
 
@@ -41,15 +42,32 @@ the order of the rounding error.
 
 ## Number types
 
+The study covers 61 types.
+
 - **IEEE:** `float`, `double`, and `long double` in its 80-bit x87 format.
+- **cfloat:** IEEE-like formats at 14 sizes from 8 to 256 bits: 8, 16, 24, 32, 40,
+  44, 48, 52, 56, 60, 64, 80, 128 and 256. The exponent is
+  that of the IEEE format of the same size, or of the next larger one, and has
+  4 bits in the 8-bit format. Each size has three variants: with subnormals, without them (`nosub`), and with
+  saturating overflow (`sat`).
 - **Posit:** posit<8,2>, posit<16,2>, posit<32,2> and posit<64,2>, following the
   2022 standard, and posit<16,1>.
 - **Fixed point:** fixpnt<16,8> and fixpnt<32,16>, where the second parameter is
   the number of fraction bits, each with wrapping and with saturating overflow.
 
-The two overflow modes give identical factorizations and differ in three
+- **Logarithmic:** lns<16,10> and lns<32,23>.
+- **Takum:** linear takums of 16, 32 and 64 bits.
+- **Multi-component:** `dd` (double-double) and `qd` (quad-double).
+
+The two overflow modes of fixed point give identical factorizations and differ in three
 least-squares results, all of which are already unusable. The figures show the
 saturating types.
+
+The least-squares reference solution is computed in quad-double arithmetic, which
+is too coarse to judge `qd` itself and cfloat<256,19>. These types appear in the
+results for QR only. For cfloat<128,15>, the widest type judged, a comparison with
+256-bit arithmetic puts the error of the reference below 10⁻²⁸ on the matrices with
+columns of similar size, at every condition number.
 
 Fixed-point division by zero is configured to raise an exception, so that it can
 be counted.

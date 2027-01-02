@@ -25,6 +25,8 @@ The limits of use follow directly:
 - **Large residual.** QR is usable up to 10⁸ in `double` and 10⁴ in posit<32,2>,
   no more than one decade beyond the normal equations.
 
+The [next page](precision.md) shows that the same rule holds for nearly every type.
+
 Beyond their limit, the normal equations fail visibly. AᵀA is no longer positive
 definite in the type, and the Cholesky factorization breaks down.
 
@@ -42,7 +44,10 @@ destroy, are the subject of a later part of the series.
 
 ## Narrow types
 
-- **posit<8,2>** does not reach an error of 10% at any condition number.
+- **The 8-bit types**, posit<8,2> and cfloat<8,4>, have an error above 10% at
+  every condition number.
+- **The 16-bit floating-point types** are usable up to 10² to 10³ with QR and a zero
+  residual, and up to 10 to 10² with a large one.
 - **fixpnt<16,8>** is usable only for κ close to 1.
 - **fixpnt<32,16>** is usable up to 10² to 10³ with QR and a zero residual,
   although 1/eps is 6.6×10⁴. Its absolute precision, and not the method, is the

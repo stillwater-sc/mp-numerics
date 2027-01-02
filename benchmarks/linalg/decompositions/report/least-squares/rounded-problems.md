@@ -43,7 +43,7 @@ Cholesky factorization.
 | double | 6.5×10⁸ | 2.5×10⁻⁹ | 6.8×10⁻⁹ | – |
 | long double | 6.5×10⁸ | 1.4×10⁻¹² | 4.4×10⁻¹² | 9.9×10⁻³ |
 | posit<16,2> | 8.0×10⁴ | 1.3 | 0.76 | – |
-| posit<32,2> | 6.6×10⁸ | 0.14 | 0.0099 | – |
+| posit<32,2> | 6.6×10⁸ | 0.14 | 9.9×10⁻³ | – |
 | posit<64,2> | 6.5×10⁸ | 6.0×10⁻¹¹ | 1.2×10⁻¹⁰ | 0.17 |
 
 The table also confirms the limits found for matrices with

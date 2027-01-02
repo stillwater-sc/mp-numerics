@@ -104,6 +104,7 @@ export default defineConfig({
                       label: 'QR factorization',
                       items: [
                         { label: 'Backward error', slug: 'studies/linalg/decompositions/factorization/backward-error' },
+                        { label: 'Number systems compared', slug: 'studies/linalg/decompositions/factorization/number-systems' },
                         { label: 'Orthogonality of Q', slug: 'studies/linalg/decompositions/factorization/orthogonality' },
                       ],
                     },
@@ -111,7 +112,8 @@ export default defineConfig({
                       label: 'Least squares',
                       items: [
                         { label: 'Conditioning and method', slug: 'studies/linalg/decompositions/least-squares/conditioning' },
-                        { label: 'Zero pivots in fixed point', slug: 'studies/linalg/decompositions/least-squares/zero-pivots' },
+                        { label: 'Reach and precision', slug: 'studies/linalg/decompositions/least-squares/precision' },
+                        { label: 'Zero pivots', slug: 'studies/linalg/decompositions/least-squares/zero-pivots' },
                         { label: 'Rounded problems', slug: 'studies/linalg/decompositions/least-squares/rounded-problems' },
                       ],
                     },

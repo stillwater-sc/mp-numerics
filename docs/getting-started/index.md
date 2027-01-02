@@ -20,7 +20,7 @@ cmake --build build -j4
 ctest --test-dir build --output-on-failure
 ```
 
-CMake looks for an installed Universal and an installed MTL5 of at least 5.22
+CMake looks for an installed Universal and an installed MTL5 of at least 5.23
 through `find_package`. When it finds neither, it fetches both from `main` with
 FetchContent.
 

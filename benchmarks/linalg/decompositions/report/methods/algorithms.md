@@ -6,14 +6,14 @@ The names used in the data files are given in parentheses.
 
 Four methods compute A = QR, with Q formed explicitly.
 
-- **Householder** (`householder_mtl5`). MTL5's `qr_factor` in version 5.22.0. The
-  reflectors use the sign of LAPACK's `dlarfg` and are scaled by an exact power
-  of two.
-- **Householder with stored pivot** (`householder_beta`). The same reflectors,
-  but the diagonal entry of R is set to the value the reflector was built to
-  produce, as LAPACK's `dgeqr2` does. MTL5 5.22.0 recomputes it by applying the
-  reflector. The difference matters in
-  [fixed point](../least-squares/zero-pivots.md).
+- **Householder** (`householder_mtl5`). MTL5's `qr_factor`. The reflectors use the
+  sign of LAPACK's `dlarfg` and are scaled by an exact power of two. The diagonal
+  entry of R is set to the value the reflector was built to produce, as in
+  LAPACK's `dgeqr2`.
+- **Householder with recomputed pivot** (`householder_recomputed`). The same
+  reflectors, but each is also applied to its own column, which recomputes the
+  diagonal entry. The difference matters in types that round small products to
+  zero ([zero pivots](../least-squares/zero-pivots.md)).
 - **Textbook Householder** (`householder_textbook`). MTL5's `qr_factor` with the
   reflector v = x − αe₁, neither scaled nor normalized.
 - **Givens** (`givens_mtl5`). Entries are eliminated column by column from the
@@ -27,8 +27,8 @@ Four methods minimize ‖Ax − b‖.
 
 - **Householder QR** (`qr_householder`). The factorization above, followed by
   MTL5's `qr_solve`.
-- **Householder QR with stored pivot** (`qr_householder_beta`). The same solver
-  on the second factorization.
+- **Householder QR with recomputed pivot** (`qr_householder_recomputed`). The same
+  solver on the second factorization.
 - **Givens QR** (`qr_givens`). The rotations are applied to b as they are
   formed, followed by back substitution.
 - **Normal equations** (`normal_equations`). AᵀA and Aᵀb are formed in the type,

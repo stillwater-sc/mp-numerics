@@ -73,11 +73,13 @@ endif()
 
 # MTL5 linear algebra library (header-only). 5.22 is the first release whose
 # householder() takes dlarfg's sign and whose Givens rotations scale by an exact
-# power of two (mtl5#673, mtl5#675); tests/linalg/test_rotations.cpp checks that
-# behaviour. MTL5's version file is SameMajorVersion, so an installed 5.21 is
-# rejected here and main is fetched instead.
+# power of two (mtl5#673, mtl5#675), and 5.23 the first whose qr_factor stores the
+# reflector's beta as the pivot (mtl5#679); tests/linalg/test_rotations.cpp and
+# test_householder_qr.cpp check that behaviour. MTL5's version file is
+# SameMajorVersion, so an installed 5.22 is rejected here and main is fetched
+# instead.
 # cmake/mp_numericsConfig.cmake.in repeats this minimum in its find_dependency().
-find_package(MTL5 5.22 CONFIG QUIET)
+find_package(MTL5 5.23 CONFIG QUIET)
 if(MTL5_FOUND)
 	target_link_libraries(${PROJECT_NAME} INTERFACE MTL5::mtl5)
 	set(MPNUMERICS_DEPENDS_ON_MTL5_PACKAGE TRUE)

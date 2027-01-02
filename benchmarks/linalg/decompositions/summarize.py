@@ -11,8 +11,8 @@ import sys
 from collections import OrderedDict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-QR = ['householder_mtl5', 'householder_beta', 'householder_textbook', 'givens_mtl5']
-LS = ['qr_householder', 'qr_householder_beta', 'qr_givens', 'normal_equations']
+QR = ['householder_mtl5', 'householder_recomputed', 'householder_textbook', 'givens_mtl5']
+LS = ['qr_householder', 'qr_householder_recomputed', 'qr_givens', 'normal_equations']
 USABLE = 0.1   # a least-squares solution is usable while its relative forward error is at most 10%
 
 

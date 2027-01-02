@@ -12,14 +12,14 @@
 
 namespace study {
 
-void run_fixpnt(const problems& P, const config& cfg, results& out) {
+void add_fixpnt(std::vector<job>& jobs) {
     using sw::universal::fixpnt;
     using sw::universal::Modulo;
     using sw::universal::Saturate;
-    run_all<fixpnt<16, 8, Modulo, std::uint16_t>>({"fixpnt<16,8,mod>", "fixpnt", "modulo", 16}, P, cfg, out);
-    run_all<fixpnt<16, 8, Saturate, std::uint16_t>>({"fixpnt<16,8,sat>", "fixpnt", "saturate", 16}, P, cfg, out);
-    run_all<fixpnt<32, 16, Modulo, std::uint32_t>>({"fixpnt<32,16,mod>", "fixpnt", "modulo", 32}, P, cfg, out);
-    run_all<fixpnt<32, 16, Saturate, std::uint32_t>>({"fixpnt<32,16,sat>", "fixpnt", "saturate", 32}, P, cfg, out);
+    add<fixpnt<16, 8, Modulo, std::uint16_t>>(jobs, {"fixpnt<16,8,mod>", "fixpnt", "modulo", 16});
+    add<fixpnt<16, 8, Saturate, std::uint16_t>>(jobs, {"fixpnt<16,8,sat>", "fixpnt", "saturate", 16});
+    add<fixpnt<32, 16, Modulo, std::uint32_t>>(jobs, {"fixpnt<32,16,mod>", "fixpnt", "modulo", 32});
+    add<fixpnt<32, 16, Saturate, std::uint32_t>>(jobs, {"fixpnt<32,16,sat>", "fixpnt", "saturate", 32});
 }
 
 } // namespace study

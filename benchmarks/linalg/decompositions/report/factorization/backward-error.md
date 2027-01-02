@@ -12,7 +12,7 @@ matrices whose columns are of similar size (left) and graded (right).
 ## IEEE arithmetic
 
 Every method is columnwise stable at every condition number. At n = 16 the worst
-columnwise error lies between 5 and 9 eps. Householder QR is slightly more
+columnwise error in the hardware types lies between 5 and 9 eps. Householder QR is slightly more
 accurate than Givens QR and the textbook form, by less than a factor of two.
 
 ## Posits
@@ -35,12 +35,13 @@ type.
 
 | type | κ = 1 | κ = 10⁴ | κ = 10⁸ | κ = 10¹² | κ = 10¹⁶ |
 |---|---|---|---|---|---|
-| double | 4.9 | 4.1 | 3.8 | 5.7 | 5.1 |
-| posit<32,2> | 5.0 | 15 | 160 | 2.2×10³ | – |
-| posit<64,2> | 3.9 | 16 | 240 | 2.6×10³ | 1.7×10⁴ |
+| double | 4.1 | 4.1 | 3.2 | 5.7 | 5.1 |
+| posit<32,2> | 4.4 | 16 | 160 | 2.2×10³ | – |
+| posit<64,2> | 4.1 | 16 | 240 | 2.6×10³ | 1.7×10⁴ |
 
 Givens QR shows the same growth. The loss is a property of the type and not of
-the method.
+the method. Takums lose far less, and narrow floating-point formats lose
+accuracy for another reason. The [next page](number-systems.md) compares them.
 
 The practical consequence concerns scaling. Columnwise stability is what makes
 Householder QR insensitive to the scaling of the columns, and a posit does not
@@ -52,4 +53,4 @@ scaled to similar size before the factorization.
 Fixed point has a constant absolute precision, so a small column has few
 significant bits from the start. The columnwise error exceeds 10⁴ eps in
 fixpnt<32,16> once the grading reaches four decades. Even for columns of similar
-size, it is larger than in the other types, reaching about 190 eps.
+size, it is larger than in the other types, reaching about 170 eps.
