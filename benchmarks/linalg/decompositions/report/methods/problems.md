@@ -30,6 +30,22 @@ Hilbert matrix for each size.
 All decompositions are measured on 8 × 8 and 16 × 16 matrices, and least squares on
 16 × 8 and 32 × 16 problems.
 
+## Structured matrices
+
+QR is also computed for matrices with many zeros, of size 24 × 24. Their nonzero entries are random, with magnitudes
+between 1/4 and 1.
+
+- **Tridiagonal** (`tridiagonal`), and **band** (`band`) with four diagonals on each side of
+  the main one.
+- **Hessenberg** (`hessenberg`). One diagonal below the main one, and a full upper triangle.
+- **Periodic** (`periodic`). Tridiagonal, with an entry in each of the two far corners, as in
+  a problem with periodic boundary conditions.
+- **Arrow** (`arrow`). The first row, the first column and the diagonal.
+
+The columns are graded over 0, 2, 4, 8 and 16 decades, as far as the type reaches. There are eight matrices for each
+structure and grading. Operations are counted for sizes from 32 to 256, and for bandwidths
+from one diagonal on each side to a full matrix.
+
 ## Right-hand sides
 
 Each least-squares matrix is paired with two right-hand sides, named after the

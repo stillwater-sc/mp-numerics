@@ -54,6 +54,7 @@ include/sw/mp_numerics/
   rotations.hpp reflectors.hpp   # Givens rotations and Householder reflectors, four scalings
   operator_metrics.hpp           # exact error measures of a rotation or reflector
   givens_qr.hpp householder_qr.hpp  # Givens QR; Householder QR that recomputes its pivots
+  structured_qr.hpp counted.hpp  # both QR methods for matrices with many zeros; a double that counts operations
 applications/
   integration/simpson_precision/ # quadrature error across number precisions
 benchmarks/

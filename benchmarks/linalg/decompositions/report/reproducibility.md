@@ -12,7 +12,7 @@ python3 benchmarks/linalg/decompositions/plot.py results/ figures/
 The full run takes about 15 minutes on ten threads, most of it spent on exact
 measurement and on condition numbers in quad-double arithmetic. The number of
 threads, set by `--jobs`, does not affect the results. The option `--study` selects parts
-of the study, out of `qr`, `schur` and `svd`. The least-squares problems belong to `qr`.
+of the study, out of `qr`, `schur`, `svd` and `band`. The least-squares problems belong to `qr`.
 The option `--quick` runs a small sample, and `--family ieee,posit` selects families, out of `ieee`, `cfloat`,
 `posit`, `lns`, `fixpnt`, `takum`, `dd` and `qd`.
 `plot.py` requires matplotlib.
@@ -32,6 +32,8 @@ version with the corrections described under [convergence](svd/convergence.md). 
 before the corrections were obtained with `--study svd` and MTL5 5c932ab, and are not in the
 repository.
 
+The structured matrices used mp-numerics 88f8698 and MTL5 a62d2a7.
+
 Random inputs are seeded from the class, size, parameter and sample index, and
 not from the type, so every type receives the same matrices.
 
@@ -47,6 +49,8 @@ repository:
 - [`qr.csv`](../results/qr.csv), [`lstsq.csv`](../results/lstsq.csv),
   [`schur.csv`](../results/schur.csv) and [`svd.csv`](../results/svd.csv) hold one row per type, method, matrix class, size
   and condition number.
+- [`band.csv`](../results/band.csv) holds one row per type, method, structure and grading, and
+  [`band_cost.csv`](../results/band_cost.csv) the operation counts and the fill-in.
 - [`summarize.py`](../summarize.py) prints the worst errors and usable ranges of
   every type and method.
 
