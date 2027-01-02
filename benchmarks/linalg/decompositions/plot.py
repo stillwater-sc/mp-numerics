@@ -457,6 +457,70 @@ def svd_figures(svd, d):
     svd_small_figure(svd, d)
 
 
+BAND = [('householder', 'Householder', 'o', '#2ca02c'), ('givens', 'Givens', 'D', '#d62728')]
+
+
+def band_cost_figure(cost, d):
+    """Operations against the bandwidth, and fill-in of an arrow matrix against n."""
+    fig, axes = plt.subplots(1, 2, figsize=(WIDTH, 3.9), layout='constrained')
+    top = max(int(r['n']) for r in cost)
+    for m, label, marker, color in BAND + [('householder_mtl5', 'Householder, dense', None, '#888888')]:
+        rs = sorted(pick(cost, matrix='band', method=m, n=str(top)), key=lambda r: int(r['p']))
+        axes[0].plot([int(r['p']) for r in rs], [int(r['operations']) for r in rs], color=color, marker=marker, ms=5,
+                     lw=1.5, ls='-' if marker else '--', label=label)
+    axes[0].set_xscale('log', base=2)
+    axes[0].set_xticks([1, 4, 16, 64, 255], ['1', '4', '16', '64', '255'])
+    axes[0].set_xlabel('diagonals on each side', fontsize=9)
+    axes[0].set_title('operations, band matrices, n = %d' % top, fontsize=10)
+    for m, label, marker, color in BAND:
+        rs = sorted(pick(cost, matrix='arrow', method=m), key=lambda r: int(r['n']))
+        axes[1].plot([int(r['n']) for r in rs], [int(r['nonzeros_peak']) for r in rs], color=color, marker=marker, ms=5,
+                     lw=1.5)
+    axes[1].plot([int(r['n']) for r in rs], [int(r['nonzeros_a']) for r in rs], color='black', lw=1, ls=':')
+    axes[1].annotate('the matrix itself', (int(rs[1]['n']), int(rs[1]['nonzeros_a'])), xytext=(0, 12),
+                     textcoords='offset points', fontsize=9, ha='right')
+    axes[1].set_xscale('log', base=2)
+    axes[1].set_xticks([int(r['n']) for r in rs], [r['n'] for r in rs])
+    axes[1].set_xlabel('n', fontsize=9)
+    axes[1].set_title('most nonzeros at any time, arrow matrices', fontsize=10)
+    for ax in axes:
+        ax.set_yscale('log')
+        ax.tick_params(labelsize=9)
+        ax.grid(axis='y', color='#eeeeee', lw=0.6)
+    legend_above(fig, axes[0], 3)
+    save(fig, d, 'report_band_cost')
+
+
+def band_errors_figure(band, d):
+    """Worst backward and orthogonality errors over every structured matrix, per type."""
+    fig, axes = plt.subplots(1, 2, figsize=(WIDTH, 5.0), sharey=True, layout='constrained')
+    for ax, key, title in zip(axes, ('bwd_max', 'orth_max'), ('backward error', 'orthogonality error of Q')):
+        type_axis(ax, REPORT_TYPES)
+        for m, label, marker, color in BAND:
+            # nan, which draws no marker, if no sample of a type gave a result.
+            xs = [max((float(r[key]) / float(r['eps']) for r in pick(band, type=t, method=m) if r[key] != 'nan'),
+                      default=float('nan')) for t in REPORT_TYPES]
+            ax.plot(xs, range(len(xs)), ls='none', marker=marker, ms=6, color=color, label=label)
+        ax.set_xscale('log')
+        ax.set_xlim(0.5, 300)
+        ax.set_title(title, fontsize=10)
+        ax.tick_params(axis='x', labelsize=9)
+    fig.supxlabel('worst error (eps)', fontsize=9)
+    legend_above(fig, axes[0], 2)
+    save(fig, d, 'report_band_errors')
+
+
+def band_figures(band, cost, d):
+    missing = set(REPORT_TYPES) - {r['type'] for r in band}
+    if len({r['n'] for r in cost}) < 2:
+        missing.add('operation counts at several sizes')
+    if missing:
+        print('skipped the structured-matrix figures: no results for', ', '.join(sorted(missing)))
+        return
+    band_cost_figure(cost, d)
+    band_errors_figure(band, d)
+
+
 def report_figures(qr, ls, d):
     # They compare fixed types at fixed sizes, so a run restricted with --family
     # or --quick cannot draw them; the per-type figures above still can.
@@ -486,7 +550,9 @@ def main():
         schur_figures(load(d, 'schur'), out)
     if has(d, 'svd'):
         svd_figures(load(d, 'svd'), out)
-    if not has(d, 'qr'):   # a run with --study schur or svd
+    if has(d, 'band'):
+        band_figures(load(d, 'band'), load(d, 'band_cost'), out)
+    if not has(d, 'qr'):   # a run with --study schur, svd or band
         return
     qr = load(d, 'qr')
     ls = load(d, 'lstsq')

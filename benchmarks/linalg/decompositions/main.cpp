@@ -4,9 +4,11 @@
 //                      normal equations
 //   schur.csv          study schur: Hessenberg and Schur decompositions
 //   svd.csv            study svd: singular value decompositions
+//   band.csv band_cost.csv   study band: QR of banded and other structured
+//                      matrices, its accuracy and its operation counts
 // (each with a .sysinfo sidecar) to the directory given as the first argument (default: the current one).
 //
-//   decompositions_study [outdir] [--quick] [--study qr,schur,svd]
+//   decompositions_study [outdir] [--quick] [--study qr,schur,svd,band]
 //                        [--family f1,f2,...] [--jobs N]
 //
 // All studies run by default. The families are ieee, cfloat, posit, lns, fixpnt, takum, dd and qd; all of
@@ -60,6 +62,9 @@ void write_sysinfo(const std::filesystem::path& csv, const config& cfg, bool qui
       << "ls_sizes=" << list(cfg.ls_sizes, [](const auto& p) {
              return std::to_string(p.first) + "x" + std::to_string(p.second);
          }) << '\n'
+      << "band_n=" << cfg.band_n << '\n'
+      << "band_decades=" << list(cfg.band_decades, [](double d) { return num(d); }) << '\n'
+      << "cost_sizes=" << list(cfg.cost_sizes, [](std::size_t n) { return std::to_string(n); }) << '\n'
       << "kahan_thetas=" << list(cfg.kahan_thetas, [](double t) { return num(t); }) << '\n';
     finish(f, path);
 }
@@ -122,6 +127,29 @@ void write_svd(const std::filesystem::path& path, const std::vector<svd_row>& ro
     finish(f, path);
 }
 
+void write_band(const std::filesystem::path& path, const std::vector<band_row>& rows) {
+    std::ofstream f(path);
+    f << "type,family,bits,variant,eps,method,matrix,n,decades,samples,nonfinite,thrown,"
+         "bwd_max,bwd_p50,bwd_col_max,bwd_col_p50,orth_max,orth_p50\n";
+    for (const band_row& w : rows) {
+        f << '"' << w.type.name << "\"," << w.type.family << ',' << w.type.bits << ',' << w.type.variant << ','
+          << num(w.eps) << ',' << w.method << ',' << w.matrix << ',' << w.n << ',' << num(w.decades) << ','
+          << w.samples << ',' << w.nonfinite << ',' << w.thrown;
+        for (const auto* v : {&w.bwd, &w.bwd_col, &w.orth}) f << ',' << num(maximum(*v)) << ',' << num(quantile(*v, 0.5));
+        f << '\n';
+    }
+    finish(f, path);
+}
+
+void write_cost(const std::filesystem::path& path, const std::vector<cost_row>& rows) {
+    std::ofstream f(path);
+    f << "matrix,n,p,method,operations,nonzeros_a,nonzeros_peak,nonzeros_r,stored\n";
+    for (const cost_row& w : rows)
+        f << w.matrix << ',' << w.n << ',' << w.p << ',' << w.method << ',' << w.operations << ',' << w.nonzeros_a
+          << ',' << w.nonzeros_peak << ',' << w.nonzeros_r << ',' << w.stored << '\n';
+    finish(f, path);
+}
+
 /// At a glance: QR of well-conditioned randsvd matrices at the largest size,
 /// worst errors in units of each type's epsilon.
 void print_summary(const results& r, const config& cfg) {
@@ -150,6 +178,7 @@ results run_jobs(const std::vector<job>& jobs, const problems& P, const config& 
                 const type_desc* t = !p.qr.empty()      ? &p.qr.front().type
                                      : !p.schur.empty() ? &p.schur.front().type
                                      : !p.svd.empty()   ? &p.svd.front().type
+                                     : !p.band.empty()  ? &p.band.front().type
                                                         : nullptr;
                 if (t) std::fprintf(stderr, "done %s\n", t->name.c_str());
             } catch (...) {
@@ -175,6 +204,7 @@ results run_jobs(const std::vector<job>& jobs, const problems& P, const config& 
         r.ls.insert(r.ls.end(), p.ls.begin(), p.ls.end());
         r.schur.insert(r.schur.end(), p.schur.begin(), p.schur.end());
         r.svd.insert(r.svd.end(), p.svd.begin(), p.svd.end());
+        r.band.insert(r.band.end(), p.band.begin(), p.band.end());
     }
     return r;
 }
@@ -185,7 +215,7 @@ int main(int argc, char** argv) try {
     std::filesystem::path outdir = ".";
     bool quick = false;
     std::string families = "ieee,cfloat,posit,lns,fixpnt,takum,dd,qd";
-    std::string studies = "qr,schur,svd";
+    std::string studies = "qr,schur,svd,band";
     unsigned threads = 1;
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
@@ -206,21 +236,28 @@ int main(int argc, char** argv) try {
     cfg.qr = among(studies, "qr");
     cfg.schur = among(studies, "schur");
     cfg.svd = among(studies, "svd");
-    if (!cfg.qr && !cfg.schur && !cfg.svd) throw std::invalid_argument("--study takes a list of qr, schur and svd");
+    cfg.band = among(studies, "band");
+    if (!cfg.qr && !cfg.schur && !cfg.svd && !cfg.band)
+        throw std::invalid_argument("--study takes a list of qr, schur, svd and band");
     if (quick) {
         cfg.samples = 2;
         cfg.kappa_step = 4;
         cfg.qr_sizes = {8};
         cfg.ls_sizes = {{16, 8}};
         cfg.kahan_thetas = {1.2, 0.4};
+        cfg.band_n = 12;
+        cfg.band_decades = {0, 4};
+        cfg.cost_sizes = {32};
     }
     std::filesystem::create_directories(outdir);
 
     const auto t0 = std::chrono::steady_clock::now();
-    const problems P = make_problems(cfg);
+    problems P;
+    if (cfg.qr || cfg.schur || cfg.svd) P = make_problems(cfg);
+    if (cfg.band) P.band = make_band_problems(cfg);
     const auto t1 = std::chrono::steady_clock::now();
-    std::fprintf(stderr, "generated %zu QR, %zu least-squares, %zu Schur and %zu SVD groups in %.1f s\n", P.qr.size(),
-                 P.ls.size(), P.schur.size(), P.svd.size(),
+    std::fprintf(stderr, "generated %zu QR, %zu least-squares, %zu Schur, %zu SVD and %zu structured groups in %.1f s\n", P.qr.size(),
+                 P.ls.size(), P.schur.size(), P.svd.size(), P.band.size(),
                  std::chrono::duration<double>(t1 - t0).count());
 
     std::vector<job> jobs;
@@ -254,6 +291,12 @@ int main(int argc, char** argv) try {
     if (cfg.svd) {
         write_svd(outdir / "svd.csv", r.svd);
         write_sysinfo(outdir / "svd.csv", cfg, quick);
+    }
+    if (cfg.band) {
+        write_band(outdir / "band.csv", r.band);
+        write_sysinfo(outdir / "band.csv", cfg, quick);
+        write_cost(outdir / "band_cost.csv", band_costs(cfg));
+        write_sysinfo(outdir / "band_cost.csv", cfg, quick);
     }
     std::printf("wrote the results of %s to %s in %.1f s\n", studies.c_str(), outdir.string().c_str(), sec);
     return 0;

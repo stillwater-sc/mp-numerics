@@ -70,6 +70,7 @@ struct config {
     bool qr = true;           // run QR and least squares
     bool schur = true;        // run the Hessenberg and Schur decompositions
     bool svd = true;          // run the singular value decompositions
+    bool band = true;         // run QR of banded and other structured matrices
     int samples = 8;          // random matrices per (class, size, parameter)
     int kappa_decades = 40;   // randsvd and graded: kappa = 10^0 .. 10^kappa_decades
     int kappa_step = 1;       // in decades
@@ -77,6 +78,9 @@ struct config {
     std::vector<std::size_t> qr_sizes = {8, 16};
     std::vector<std::pair<std::size_t, std::size_t>> ls_sizes = {{16, 8}, {32, 16}};
     std::vector<double> kahan_thetas = {1.2, 0.8, 0.4, 0.2};
+    std::size_t band_n = 24;                                     // structured matrices: accuracy
+    std::vector<double> band_decades = {0, 2, 4, 8, 16};         // grading of their columns
+    std::vector<std::size_t> cost_sizes = {32, 64, 128, 256};    // and operation counts
 };
 
 // ---- problems, in qd ---------------------------------------------------------
@@ -103,6 +107,7 @@ struct problems {
     std::vector<ls_group> ls;
     std::vector<qr_group> schur;   // the square matrices of qr, and the cyclic ones
     std::vector<qr_group> svd;     // the square matrices of qr
+    std::vector<qr_group> band;    // structured matrices; param is the grading, in decades
 };
 
 inline qd uniform_pm1(seeded& r) { return qd(2 * r.uniform() - 1); }
@@ -516,11 +521,22 @@ struct svd_row {
     std::vector<double> bwd = {}, orth_u = {}, orth_v = {}, sigma_abs = {}, sigma_rel = {}, sigma_min = {};
 };
 
+struct band_row {
+    type_desc type;
+    double eps;
+    std::string method, matrix;
+    std::size_t n;
+    double decades;
+    std::size_t samples = 0, nonfinite = 0, thrown = 0;
+    std::vector<double> bwd = {}, bwd_col = {}, orth = {};
+};
+
 struct results {
     std::vector<qr_row> qr;
     std::vector<ls_row> ls;
     std::vector<schur_row> schur;
     std::vector<svd_row> svd;
+    std::vector<band_row> band;
 };
 
 /// Whether a type runs a group: randsvd and graded stop kappa_past_eps

@@ -177,10 +177,43 @@ def svd_table(rows, n):
     return '\n'.join(out)
 
 
+def band_table(rows):
+    """Per type, over every structured matrix: the worst backward error and
+    orthogonality of both methods, in eps."""
+    out = ['| type | Householder | Givens |', '|---|---|---|']
+    for t in types(rows):
+        cells = []
+        for m in ('householder', 'givens'):
+            rs = [r for r in rows if r['type'] == t and r['method'] == m]
+            eps = f(rs[0]['eps'])
+            worst = [max((f(r[k]) for r in rs if r[k] != 'nan'), default=float('nan')) for k in ('bwd_max', 'orth_max')]
+            bad = sum(int(r['nonfinite']) + int(r['thrown']) for r in rs)
+            cells.append('%s / %s' % tuple(eps_units(x, eps) for x in worst) + (' (%d failed)' % bad if bad else ''))
+        out.append('| %s | %s |' % (t, ' | '.join(cells)))
+    return '\n'.join(out)
+
+
+def cost_table(rows, n):
+    """Per structure of size n: operations, most nonzeros at any time, and the
+    numbers stored for Q, as Householder / Givens."""
+    out = ['| matrix | p | operations | nonzeros | stored for Q |', '|---|---|---|---|---|']
+    keys = []
+    for r in rows:
+        if int(r['n']) == n and (r['matrix'], r['p']) not in keys:
+            keys.append((r['matrix'], r['p']))
+    for s, p in keys:
+        h, g = (next(r for r in rows if (r['matrix'], r['p'], r['method']) == (s, p, m) and int(r['n']) == n)
+                for m in ('householder', 'givens'))
+        out.append('| %s | %s | %s |' % (s, p, ' | '.join('%s / %s' % (h[k], g[k])
+                                                          for k in ('operations', 'nonzeros_peak', 'stored'))))
+    return '\n'.join(out)
+
+
 def main():
     d = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 'results')
     # A run with --study writes only the files of the studies it names.
-    there = {s: load(d, s) if os.path.exists(os.path.join(d, s + '.csv')) else [] for s in ('qr', 'lstsq', 'schur', 'svd')}
+    there = {s: load(d, s) if os.path.exists(os.path.join(d, s + '.csv')) else []
+             for s in ('qr', 'lstsq', 'schur', 'svd', 'band', 'band_cost')}
     qr, ls, schur = there['qr'], there['lstsq'], there['schur']
     for n in sorted({int(r['n']) for r in qr}):
         print('## QR, n = %d: worst columnwise backward error / orthogonality (eps)\n' % n)
@@ -203,6 +236,14 @@ def main():
     for n in sorted({int(r['n']) for r in there['svd']}):
         print('## SVD, n = %d: worst backward error / orthogonality of U / of V (eps)\n' % n)
         print(svd_table(there['svd'], n))
+        print()
+    if there['band']:
+        print('## Structured matrices: worst backward error / orthogonality (eps)\n')
+        print(band_table(there['band']))
+        print()
+    for n in sorted({int(r['n']) for r in there['band_cost']}):
+        print('## Structured matrices, n = %d: cost, Householder / Givens\n' % n)
+        print(cost_table(there['band_cost'], n))
         print()
 
 
