@@ -34,8 +34,16 @@ using report::maximum;
 using report::num;
 using report::quantile;
 
+/// Closes a result file. An open or a write that failed, as on a full disk,
+/// must not pass for a finished run.
+void finish(std::ofstream& f, const std::filesystem::path& path) {
+    f.close();
+    if (!f) throw std::runtime_error("cannot write " + path.string());
+}
+
 void write_sysinfo(const std::filesystem::path& csv, const config& cfg, bool quick) {
-    std::ofstream f(csv.string() + ".sysinfo");
+    const std::filesystem::path path = csv.string() + ".sysinfo";
+    std::ofstream f(path);
     report::write_provenance(f, csv.stem().string(), "mp-numerics#14 decompositions");
     auto list = [](const auto& v, auto&& show) {
         std::string s;
@@ -52,6 +60,7 @@ void write_sysinfo(const std::filesystem::path& csv, const config& cfg, bool qui
              return std::to_string(p.first) + "x" + std::to_string(p.second);
          }) << '\n'
       << "kahan_thetas=" << list(cfg.kahan_thetas, [](double t) { return num(t); }) << '\n';
+    finish(f, path);
 }
 
 void write_qr(const std::filesystem::path& path, const std::vector<qr_row>& rows) {
@@ -66,6 +75,7 @@ void write_qr(const std::filesystem::path& path, const std::vector<qr_row>& rows
           << num(maximum(w.bwd)) << ',' << num(quantile(w.bwd, 0.5)) << ',' << num(maximum(w.bwd_col)) << ','
           << num(quantile(w.bwd_col, 0.5)) << ',' << num(maximum(w.orth)) << ',' << num(quantile(w.orth, 0.5))
           << '\n';
+    finish(f, path);
 }
 
 void write_ls(const std::filesystem::path& path, const std::vector<ls_row>& rows) {
@@ -78,6 +88,7 @@ void write_ls(const std::filesystem::path& path, const std::vector<ls_row>& rows
           << ',' << num(w.param) << ',' << num(w.kappa) << ',' << num(quantile(w.kappa_stored, 0.5)) << ','
           << w.samples << ',' << w.singular << ',' << w.nonfinite << ',' << w.thrown << ',' << w.breakdown << ','
           << num(maximum(w.fwd)) << ',' << num(quantile(w.fwd, 0.5)) << '\n';
+    finish(f, path);
 }
 
 void write_schur(const std::filesystem::path& path, const std::vector<schur_row>& rows) {
@@ -90,6 +101,7 @@ void write_schur(const std::filesystem::path& path, const std::vector<schur_row>
           << num(w.kappa) << ',' << w.samples << ',' << w.nonfinite << ',' << w.thrown << ',' << w.unconverged
           << ',' << num(maximum(w.bwd)) << ',' << num(quantile(w.bwd, 0.5)) << ',' << num(maximum(w.orth)) << ','
           << num(quantile(w.orth, 0.5)) << '\n';
+    finish(f, path);
 }
 
 /// At a glance: QR of well-conditioned randsvd matrices at the largest size,
