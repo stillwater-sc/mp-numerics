@@ -65,7 +65,9 @@ saturating types.
 
 The least-squares reference solution is computed in quad-double arithmetic, which
 is too coarse to judge `qd` itself and cfloat<256,19>. These types appear in the
-results for QR only.
+results for QR only. For cfloat<128,15>, the widest type judged, a comparison with
+256-bit arithmetic puts the error of the reference below 10⁻²⁸ on the matrices with
+columns of similar size, at every condition number.
 
 Fixed-point division by zero is configured to raise an exception, so that it can
 be counted.

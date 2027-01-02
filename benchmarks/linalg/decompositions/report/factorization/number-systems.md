@@ -49,8 +49,8 @@ exponent bits matter as much as the precision.
 ## Size and variant of a cfloat
 
 From 24 to 256 bits, the cfloats are all columnwise stable, with errors of 4 to
-9 eps for the scaled reflector and for Givens rotations. Width changes eps and
-nothing else. cfloat<32,8> and cfloat<64,11> reproduce every result of `float` and
+9 eps for the scaled reflector and for Givens rotations. In units of
+eps the error does not depend on the width. cfloat<32,8> and cfloat<64,11> reproduce every result of `float` and
 `double` exactly.
 
 The three variants (with subnormals, without them, and saturating) give identical

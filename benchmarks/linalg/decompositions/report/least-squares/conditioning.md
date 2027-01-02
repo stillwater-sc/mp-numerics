@@ -44,8 +44,8 @@ destroy, are the subject of a later part of the series.
 
 ## Narrow types
 
-- **The 8-bit types**, posit<8,2> and cfloat<8,4>, do not reach an error of 10% at
-  any condition number.
+- **The 8-bit types**, posit<8,2> and cfloat<8,4>, have an error above 10% at
+  every condition number.
 - **The 16-bit floating-point types** are usable up to 10² to 10³ with QR and a zero
   residual, and up to 10 to 10² with a large one.
 - **fixpnt<16,8>** is usable only for κ close to 1.

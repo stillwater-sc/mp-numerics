@@ -109,7 +109,13 @@ results run_jobs(const std::vector<job>& jobs, const problems& P, const config& 
         }
     };
     std::vector<std::thread> pool;
-    for (unsigned t = 1; t < threads; ++t) pool.emplace_back(work);
+    try {
+        for (unsigned t = 1; t < threads; ++t) pool.emplace_back(work);
+    } catch (...) {   // no thread left: stop the ones that started, and report it
+        next = jobs.size();
+        for (std::thread& t : pool) t.join();
+        throw;
+    }
     work();
     for (std::thread& t : pool) t.join();
     if (error) std::rethrow_exception(error);
