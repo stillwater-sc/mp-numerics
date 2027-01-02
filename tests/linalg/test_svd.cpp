@@ -1,6 +1,7 @@
 // test_svd: mtl::svd and sw::mp_numerics::golub_kahan_svd across number types. Up to MTL5
-// 5.31 mtl::svd returned U = I in 8-bit types, lost the orthogonality of U in posits, and
-// did not converge for some matrices in fixed point (mtl5#1236). Returns non-zero on failure.
+// 5.30 mtl::svd returned U = I in 8-bit types, lost the orthogonality of U in posits, and
+// did not converge for some matrices in fixed point (mtl5#1236), and lost V in 8-bit types
+// (mtl5#1239). Returns non-zero on failure.
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -161,6 +162,8 @@ int main() {
     check<cfloat<16, 5, std::uint16_t, true, false, false>>("cfloat<16,5>", 2, 30, 150);
     check<cfloat<8, 4, std::uint8_t, true, false, false>>("cfloat<8,4>", 0, 10, 40);
     check<posit<8, 2>>("posit<8,2>", 0, 10, 40);
+    // Here rounding alone keeps the sweeps rotating (mtl5#1239).
+    check<cfloat<8, 4, std::uint8_t, true, false, false>>("cfloat<8,4>", 3, 10, 150);
     check<posit<32, 2>>("posit<32,2>", 8, 30, 150);
     check<posit<64, 2>>("posit<64,2>", 8, 40, 180);
 
@@ -170,7 +173,7 @@ int main() {
         for (unsigned seed = 1; seed <= 8; ++seed)
             run(jacobi, unused, rounded<fixpnt<32, 16, Saturate, std::uint32_t>>(
                                     with_singular_values(16, geometric(16, 6), seed)));
-        judge("jacobi, fixpnt<32,16,sat>, condition number 1e6", jacobi, 1000, 3000);
+        judge("jacobi, fixpnt<32,16,sat>, condition number 1e6", jacobi, 250, 1000);
     }
 
     // The reference: a tall matrix, zero singular values, a zero matrix, and one column.

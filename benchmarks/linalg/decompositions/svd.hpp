@@ -1,7 +1,8 @@
 #pragma once
 // decompositions study: the singular value decomposition A = U S V^T of a square A.
 //   jacobi         mtl::svd: one-sided Jacobi rotations applied to the columns of A
-//                  until every pair is orthogonal; it gives up after 60 sweeps
+//                  until every pair is orthogonal, or further sweeps gain
+//                  nothing; it gives up after 60 sweeps
 //   golub_kahan    sw::mp_numerics::golub_kahan_svd: reduction to bidiagonal form by
 //                  reflectors, then the implicit QR iteration; it gives up after 60
 //                  sweeps for one singular value
