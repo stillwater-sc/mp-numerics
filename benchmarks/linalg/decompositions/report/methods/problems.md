@@ -18,13 +18,16 @@ type stores. Four classes are used.
 - **Hilbert** (`hilbert`). The entries are 1/(i + j + 1). The size alone
   determines the condition number.
 
+The Hessenberg and Schur forms are also computed for the **cyclic** permutation matrix
+(`cyclic`), which a QR step without an exceptional shift leaves unchanged.
+
 In the first two classes the condition number κ increases by decades from 1 to
 10⁴⁰. Each type stops four decades past the reciprocal of its precision, where
 that comes first. There
 are eight random matrices for each class, size and parameter, and a single
 Hilbert matrix for each size.
 
-QR is measured on 8 × 8 and 16 × 16 matrices, and least squares on 16 × 8 and
+QR and the Hessenberg and Schur forms are measured on 8 × 8 and 16 × 16 matrices, and least squares on 16 × 8 and
 32 × 16 problems.
 
 ## Right-hand sides
@@ -59,13 +62,14 @@ The study covers 61 types.
 - **Takum:** linear takums of 16, 32 and 64 bits.
 - **Multi-component:** `dd` (double-double) and `qd` (quad-double).
 
-The two overflow modes of fixed point give identical factorizations and differ in three
-least-squares results, all of which are already unusable. The figures show the
+The two overflow modes of fixed point give identical QR factorizations. They differ in
+three least-squares results, all of which are already unusable, and in which matrices
+the Schur iteration fails on. The figures show the
 saturating types.
 
 The least-squares reference solution is computed in quad-double arithmetic, which
 is too coarse to judge `qd` itself and cfloat<256,19>. These types appear in the
-results for QR only. For cfloat<128,15>, the widest type judged, a comparison with
+results for the decompositions only. For cfloat<128,15>, the widest type judged, a comparison with
 256-bit arithmetic puts the error of the reference below 10⁻²⁸ on the matrices with
 columns of similar size, at every condition number.
 

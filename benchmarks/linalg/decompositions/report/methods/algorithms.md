@@ -36,3 +36,13 @@ Four methods minimize ‖Ax − b‖.
 
 The normal equations are included as the classical alternative. They are
 cheaper, but forming AᵀA squares the condition number.
+
+## Hessenberg and Schur forms
+
+Two methods compute A = QBQᵀ for a square A, with Q formed explicitly.
+
+- **Hessenberg** (`hessenberg`). MTL5's `hessenberg_factor`, which applies n − 2
+  scaled Householder reflectors from both sides.
+- **Schur** (`schur`). MTL5's `schur`. A is scaled by a power of two, reduced to
+  Hessenberg form, and then reduced to quasi-triangular form by the Francis double-shift
+  QR iteration, with at most 100 sweeps for each eigenvalue.

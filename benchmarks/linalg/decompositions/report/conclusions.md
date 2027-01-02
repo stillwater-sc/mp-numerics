@@ -19,10 +19,15 @@
    matrices, no significant difference was found.
 7. **Check the condition number of the stored matrix in narrow types.** Rounding
    can change the problem more than the algorithm does.
+8. **Use the Schur form in any floating-point type or posit, but not in fixed
+   point.** Elsewhere its backward error is a modest multiple of eps. In fixed point
+   the iteration can fail to converge, even for an orthogonal matrix.
+9. **Test an iteration in narrow and tapered types, and not only in IEEE formats.** Both
+   defects found here were invisible in `float` and `double`.
 
 ## Method or type
 
-The question posed in the introduction has a different answer for each measure.
+Whether the method or the type sets the limit has a different answer for each measure.
 Orthogonality is decided by the method, through the scaling of the reflector. The
 columnwise backward error on graded matrices is decided by the type. The limit of
 a least-squares solution depends on both. In floating-point types of 16 bits or
@@ -39,5 +44,7 @@ although its 1/eps is 6.6×10⁴.
   values and not bounds, and differences of one decade are not significant.
 - `qd` and cfloat<256,19> are tested up to a condition number of 10⁴⁰, far below
   their 1/eps.
+- The eigenvalues themselves are not compared with reference values. The backward and
+  orthogonality errors of the Schur form are measured.
 - Execution time is not considered, because posits and fixed point are emulated
   in software.

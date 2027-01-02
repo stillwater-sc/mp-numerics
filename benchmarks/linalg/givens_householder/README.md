@@ -30,7 +30,7 @@ break that assumption:
 The report asks, for each construction and each number system, over what part of
 the range the operator is usable, how accurate it is there, and how its errors
 accumulate when it is applied repeatedly. Operators are studied in isolation;
-the [QR and least-squares study](../decompositions/README.md) examines the
+the [study of orthogonal decompositions](../decompositions/README.md) examines the
 factorizations built from them.
 
 ## Principal results

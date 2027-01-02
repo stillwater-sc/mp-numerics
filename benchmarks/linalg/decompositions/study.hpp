@@ -31,7 +31,6 @@
 #include <cmath>
 #include <cstddef>
 #include <exception>
-#include <functional>
 #include <limits>
 #include <string>
 #include <type_traits>
@@ -68,6 +67,8 @@ struct type_desc {
 
 /// Sample counts and sizes. The defaults produce the committed results.
 struct config {
+    bool qr = true;           // run QR and least squares
+    bool schur = true;        // run the Hessenberg and Schur decompositions
     int samples = 8;          // random matrices per (class, size, parameter)
     int kappa_decades = 40;   // randsvd and graded: kappa = 10^0 .. 10^kappa_decades
     int kappa_step = 1;       // in decades
@@ -99,6 +100,7 @@ struct ls_group {
 struct problems {
     std::vector<qr_group> qr;
     std::vector<ls_group> ls;
+    std::vector<qr_group> schur;   // the square matrices of qr, and the cyclic ones
 };
 
 inline qd uniform_pm1(seeded& r) { return qd(2 * r.uniform() - 1); }
@@ -233,7 +235,7 @@ inline problems make_problems(const config& cfg) {
         return what + "/" + cls + "/" + std::to_string(m) + "x" + std::to_string(n) + "/" + std::to_string(param) +
                "/" + std::to_string(sample);
     };
-    for (std::size_t n : cfg.qr_sizes)
+    for (std::size_t n : cfg.qr_sizes) {
         for (const auto& [cls, param] : class_params(cfg)) {
             qr_group g{cls, n, n, param, 0, {}};
             const int samples = cls == "hilbert" ? 1 : cfg.samples;
@@ -242,8 +244,17 @@ inline problems make_problems(const config& cfg) {
                 g.A.push_back(make_matrix(cls, n, n, param, r));
             }
             g.kappa = (cls == "randsvd" || cls == "graded") ? std::pow(10.0, param) : condition(g.A.front());
-            P.qr.push_back(std::move(g));
+            if (cfg.schur) P.schur.push_back(g);
+            if (cfg.qr) P.qr.push_back(std::move(g));
         }
+        if (cfg.schur) {
+            qr_group g{"cyclic", n, n, 0, 1, {matrix<qd>(n, n)}};
+            for (std::size_t i = 0; i < n; ++i)
+                for (std::size_t j = 0; j < n; ++j) g.A[0](i, j) = qd(i == (j + 1) % n ? 1 : 0);
+            P.schur.push_back(std::move(g));
+        }
+    }
+    if (!cfg.qr) return P;
     for (const auto& [m, n] : cfg.ls_sizes)
         for (const auto& [cls, param] : class_params(cfg))
             for (const char* residual : {"zero", "large"}) {
@@ -482,9 +493,20 @@ struct ls_row {
     std::vector<double> kappa_stored = {}, fwd = {};
 };
 
+struct schur_row {
+    type_desc type;
+    double eps;
+    std::string method, matrix;
+    std::size_t n;
+    double param, kappa;
+    std::size_t samples = 0, nonfinite = 0, thrown = 0, unconverged = 0;
+    std::vector<double> bwd = {}, orth = {};
+};
+
 struct results {
     std::vector<qr_row> qr;
     std::vector<ls_row> ls;
+    std::vector<schur_row> schur;
 };
 
 /// Whether a type runs a group: randsvd and graded stop kappa_past_eps
@@ -596,29 +618,5 @@ void run_ls(const type_desc& t, const problems& P, const config& cfg, results& o
         for (ls_row& w : rows) out.ls.push_back(std::move(w));
     }
 }
-
-/// One type's share of the study. Jobs are independent and write to results of
-/// their own, so they can run in any order and on several threads.
-using job = std::function<void(const problems&, const config&, results&)>;
-
-template <typename T>
-void add(std::vector<job>& jobs, const type_desc& t) {
-    jobs.push_back([t](const problems& P, const config& cfg, results& out) {
-        run_qr<T>(t, P, cfg, out);
-        if constexpr (qd_is_a_reference<T>) run_ls<T>(t, P, cfg, out);
-    });
-}
-
-// One function per family, each in its own translation unit; cfloat is in three.
-void add_ieee(std::vector<job>&);
-void add_cfloat_narrow(std::vector<job>&);
-void add_cfloat_mid(std::vector<job>&);
-void add_cfloat_wide(std::vector<job>&);
-void add_posit(std::vector<job>&);
-void add_lns(std::vector<job>&);
-void add_fixpnt(std::vector<job>&);
-void add_takum(std::vector<job>&);
-void add_dd(std::vector<job>&);
-void add_qd(std::vector<job>&);
 
 } // namespace study

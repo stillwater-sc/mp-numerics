@@ -1,6 +1,6 @@
 // decompositions study: linear takums (base 2), with the specified three
 // regime bits.
-#include "study.hpp"
+#include "jobs.hpp"
 
 #include <universal/number/takum/takum.hpp>
 

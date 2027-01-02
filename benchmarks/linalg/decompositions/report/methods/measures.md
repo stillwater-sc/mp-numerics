@@ -12,10 +12,13 @@ its input, which is examined
   the largest is reported. Higham [1, Theorem 19.4] proves that Householder QR
   bounds it.
 - **Orthogonality error:** ‖QᵀQ − I‖ in the Frobenius norm.
+- **Backward error of a similarity:** ‖AQ − QB‖ / ‖A‖ for A = QBQᵀ. It differs
+  from ‖A − QBQᵀ‖ / ‖A‖ by a term of the order of the orthogonality error, which is
+  reported separately.
 - **Forward error:** ‖x − x̂‖ / ‖x‖ for the computed solution x̂, where the
   reference x is computed by QR in quad-double arithmetic.
 
-For the first three, every entry of A − QR and QᵀQ − I is formed exactly, with
+For all but the last, every entry of the residual and of QᵀQ − I is formed exactly, with
 floating-point expansions, and rounded once to double precision. The norms are
 then computed in double precision, whose rounding error is negligible beside the
 quantities measured. Values of an lns are not binary fractions, and are read
@@ -38,6 +41,9 @@ A solver can fail to return a solution in three ways, which are counted
 separately: a non-finite result, a division by zero in fixed point, and a
 breakdown of the Cholesky factorization. Problems whose stored matrix is singular
 have no unique solution and are excluded.
+
+The Schur form fails if its iteration does not converge. Its errors are then those of
+the remaining samples.
 
 ## Reference
 

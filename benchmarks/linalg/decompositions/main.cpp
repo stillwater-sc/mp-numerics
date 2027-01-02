@@ -1,12 +1,14 @@
 // decompositions_study: mp-numerics#14. Factors the same qd-generated matrices
-// in each number type by QR and solves least-squares problems by QR and by the
-// normal equations, measuring the errors exactly, and writes
-//   qr.csv lstsq.csv   (each with a .sysinfo sidecar)
-// to the directory given as the first argument (default: the current one).
+// in each number type, measuring the errors exactly, and writes
+//   qr.csv lstsq.csv   study qr: QR, and least squares by QR and by the
+//                      normal equations
+//   schur.csv          study schur: Hessenberg and Schur decompositions
+// (each with a .sysinfo sidecar) to the directory given as the first argument (default: the current one).
 //
-//   decompositions_study [outdir] [--quick] [--family f1,f2,...] [--jobs N]
+//   decompositions_study [outdir] [--quick] [--study qr,schur]
+//                        [--family f1,f2,...] [--jobs N]
 //
-// The families are ieee, cfloat, posit, lns, fixpnt, takum, dd and qd; all of
+// Both studies run by default. The families are ieee, cfloat, posit, lns, fixpnt, takum, dd and qd; all of
 // them by default. The types run on N threads (default 1), and the files do
 // not depend on N.
 #include <atomic>
@@ -17,10 +19,11 @@
 #include <fstream>
 #include <iostream>
 #include <mutex>
+#include <stdexcept>
 #include <string>
 #include <thread>
 
-#include "study.hpp"
+#include "jobs.hpp"
 
 #include "common/report.hpp"
 
@@ -31,8 +34,16 @@ using report::maximum;
 using report::num;
 using report::quantile;
 
+/// Closes a result file. An open or a write that failed, as on a full disk,
+/// must not pass for a finished run.
+void finish(std::ofstream& f, const std::filesystem::path& path) {
+    f.close();
+    if (!f) throw std::runtime_error("cannot write " + path.string());
+}
+
 void write_sysinfo(const std::filesystem::path& csv, const config& cfg, bool quick) {
-    std::ofstream f(csv.string() + ".sysinfo");
+    const std::filesystem::path path = csv.string() + ".sysinfo";
+    std::ofstream f(path);
     report::write_provenance(f, csv.stem().string(), "mp-numerics#14 decompositions");
     auto list = [](const auto& v, auto&& show) {
         std::string s;
@@ -49,6 +60,7 @@ void write_sysinfo(const std::filesystem::path& csv, const config& cfg, bool qui
              return std::to_string(p.first) + "x" + std::to_string(p.second);
          }) << '\n'
       << "kahan_thetas=" << list(cfg.kahan_thetas, [](double t) { return num(t); }) << '\n';
+    finish(f, path);
 }
 
 void write_qr(const std::filesystem::path& path, const std::vector<qr_row>& rows) {
@@ -63,6 +75,7 @@ void write_qr(const std::filesystem::path& path, const std::vector<qr_row>& rows
           << num(maximum(w.bwd)) << ',' << num(quantile(w.bwd, 0.5)) << ',' << num(maximum(w.bwd_col)) << ','
           << num(quantile(w.bwd_col, 0.5)) << ',' << num(maximum(w.orth)) << ',' << num(quantile(w.orth, 0.5))
           << '\n';
+    finish(f, path);
 }
 
 void write_ls(const std::filesystem::path& path, const std::vector<ls_row>& rows) {
@@ -75,6 +88,20 @@ void write_ls(const std::filesystem::path& path, const std::vector<ls_row>& rows
           << ',' << num(w.param) << ',' << num(w.kappa) << ',' << num(quantile(w.kappa_stored, 0.5)) << ','
           << w.samples << ',' << w.singular << ',' << w.nonfinite << ',' << w.thrown << ',' << w.breakdown << ','
           << num(maximum(w.fwd)) << ',' << num(quantile(w.fwd, 0.5)) << '\n';
+    finish(f, path);
+}
+
+void write_schur(const std::filesystem::path& path, const std::vector<schur_row>& rows) {
+    std::ofstream f(path);
+    f << "type,family,bits,variant,eps,method,matrix,n,param,kappa,samples,nonfinite,thrown,unconverged,"
+         "bwd_max,bwd_p50,orth_max,orth_p50\n";
+    for (const schur_row& w : rows)
+        f << '"' << w.type.name << "\"," << w.type.family << ',' << w.type.bits << ',' << w.type.variant << ','
+          << num(w.eps) << ',' << w.method << ',' << w.matrix << ',' << w.n << ',' << num(w.param) << ','
+          << num(w.kappa) << ',' << w.samples << ',' << w.nonfinite << ',' << w.thrown << ',' << w.unconverged
+          << ',' << num(maximum(w.bwd)) << ',' << num(quantile(w.bwd, 0.5)) << ',' << num(maximum(w.orth)) << ','
+          << num(quantile(w.orth, 0.5)) << '\n';
+    finish(f, path);
 }
 
 /// At a glance: QR of well-conditioned randsvd matrices at the largest size,
@@ -101,7 +128,9 @@ results run_jobs(const std::vector<job>& jobs, const problems& P, const config& 
             try {
                 jobs[i](P, cfg, part[i]);
                 const std::lock_guard<std::mutex> lock(m);
-                if (!part[i].qr.empty()) std::fprintf(stderr, "done %s\n", part[i].qr.front().type.name.c_str());
+                const results& p = part[i];
+                if (!p.qr.empty() || !p.schur.empty())
+                    std::fprintf(stderr, "done %s\n", (p.qr.empty() ? p.schur.front().type : p.qr.front().type).name.c_str());
             } catch (...) {
                 const std::lock_guard<std::mutex> lock(m);
                 if (!error) error = std::current_exception();
@@ -123,6 +152,7 @@ results run_jobs(const std::vector<job>& jobs, const problems& P, const config& 
     for (results& p : part) {
         r.qr.insert(r.qr.end(), p.qr.begin(), p.qr.end());
         r.ls.insert(r.ls.end(), p.ls.begin(), p.ls.end());
+        r.schur.insert(r.schur.end(), p.schur.begin(), p.schur.end());
     }
     return r;
 }
@@ -133,15 +163,27 @@ int main(int argc, char** argv) try {
     std::filesystem::path outdir = ".";
     bool quick = false;
     std::string families = "ieee,cfloat,posit,lns,fixpnt,takum,dd,qd";
+    std::string studies = "qr,schur";
     unsigned threads = 1;
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
+        auto value = [&]() -> std::string {
+            if (i + 1 == argc) throw std::invalid_argument(a + " needs a value");
+            return argv[++i];
+        };
         if (a == "--quick") quick = true;
-        else if (a == "--family" && i + 1 < argc) families = argv[++i];
-        else if (a == "--jobs" && i + 1 < argc) threads = unsigned(std::max(1, std::stoi(argv[++i])));
+        else if (a == "--family") families = value();
+        else if (a == "--study") studies = value();
+        else if (a == "--jobs") threads = unsigned(std::max(1, std::stoi(value())));
         else outdir = a;
     }
+    auto among = [](const std::string& list, const char* f) {
+        return ("," + list + ",").find(std::string(",") + f + ",") != std::string::npos;
+    };
     config cfg;
+    cfg.qr = among(studies, "qr");
+    cfg.schur = among(studies, "schur");
+    if (!cfg.qr && !cfg.schur) throw std::invalid_argument("--study takes qr, schur or both");
     if (quick) {
         cfg.samples = 2;
         cfg.kappa_step = 4;
@@ -154,11 +196,12 @@ int main(int argc, char** argv) try {
     const auto t0 = std::chrono::steady_clock::now();
     const problems P = make_problems(cfg);
     const auto t1 = std::chrono::steady_clock::now();
-    std::fprintf(stderr, "generated %zu QR and %zu least-squares groups in %.1f s\n", P.qr.size(), P.ls.size(),
+    std::fprintf(stderr, "generated %zu QR, %zu least-squares and %zu Schur groups in %.1f s\n", P.qr.size(),
+                 P.ls.size(), P.schur.size(),
                  std::chrono::duration<double>(t1 - t0).count());
 
     std::vector<job> jobs;
-    auto want = [&](const char* f) { return ("," + families + ",").find(std::string(",") + f + ",") != std::string::npos; };
+    auto want = [&](const char* f) { return among(families, f); };
     if (want("ieee")) add_ieee(jobs);
     if (want("cfloat")) {
         add_cfloat_narrow(jobs);
@@ -174,13 +217,18 @@ int main(int argc, char** argv) try {
     const results r = run_jobs(jobs, P, cfg, threads);
     const double sec = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
 
-    write_qr(outdir / "qr.csv", r.qr);
-    write_sysinfo(outdir / "qr.csv", cfg, quick);
-    write_ls(outdir / "lstsq.csv", r.ls);
-    write_sysinfo(outdir / "lstsq.csv", cfg, quick);
-
-    print_summary(r, cfg);
-    std::printf("wrote %s/{qr,lstsq}.csv in %.1f s\n", outdir.string().c_str(), sec);
+    if (cfg.qr) {
+        write_qr(outdir / "qr.csv", r.qr);
+        write_sysinfo(outdir / "qr.csv", cfg, quick);
+        write_ls(outdir / "lstsq.csv", r.ls);
+        write_sysinfo(outdir / "lstsq.csv", cfg, quick);
+        print_summary(r, cfg);
+    }
+    if (cfg.schur) {
+        write_schur(outdir / "schur.csv", r.schur);
+        write_sysinfo(outdir / "schur.csv", cfg, quick);
+    }
+    std::printf("wrote the results of %s to %s in %.1f s\n", studies.c_str(), outdir.string().c_str(), sec);
     return 0;
 } catch (const std::exception& e) {
     std::cerr << "decompositions_study: " << e.what() << '\n';

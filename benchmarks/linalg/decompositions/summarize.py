@@ -137,10 +137,30 @@ def fixed_table(rows, cls, m, n):
     return '\n'.join(out)
 
 
+def schur_table(rows, n):
+    """Per type, over every matrix of size n: the worst backward error and
+    orthogonality of the Hessenberg and Schur forms, in eps, and the samples
+    on which the QR iteration did not converge."""
+    out = ['| type | Hessenberg | Schur | not converged |', '|---|---|---|---|']
+    for t in types(rows):
+        cells = []
+        for m in ('hessenberg', 'schur'):
+            rs = [r for r in rows if r['type'] == t and r['method'] == m and int(r['n']) == n]
+            eps = f(rs[0]['eps'])
+            worst = [max((f(r[k]) for r in rs if r[k] != 'nan'), default=float('nan')) for k in ('bwd_max', 'orth_max')]
+            cell = '%s / %s' % tuple(eps_units(x, eps) for x in worst)
+            bad = sum(int(r['nonfinite']) + int(r['thrown']) for r in rs)
+            cells.append(cell + (' (%d failed)' % bad if bad else ''))
+        cells.append('%d of %d' % (sum(int(r['unconverged']) for r in rs), sum(int(r['samples']) for r in rs)))
+        out.append('| %s | %s |' % (t, ' | '.join(cells)))
+    return '\n'.join(out)
+
+
 def main():
     d = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 'results')
-    qr = load(d, 'qr')
-    ls = load(d, 'lstsq')
+    # A run with --study writes only the files of the studies it names.
+    there = {s: load(d, s) if os.path.exists(os.path.join(d, s + '.csv')) else [] for s in ('qr', 'lstsq', 'schur')}
+    qr, ls, schur = there['qr'], there['lstsq'], there['schur']
     for n in sorted({int(r['n']) for r in qr}):
         print('## QR, n = %d: worst columnwise backward error / orthogonality (eps)\n' % n)
         print(qr_table(qr, n))
@@ -155,6 +175,10 @@ def main():
             print('## Least squares, %d x %d, %s: forward error\n' % (m, n, cls))
             print(fixed_table(ls, cls, m, n))
             print()
+    for n in sorted({int(r['n']) for r in schur}):
+        print('## Hessenberg and Schur, n = %d: worst backward error / orthogonality (eps)\n' % n)
+        print(schur_table(schur, n))
+        print()
 
 
 if __name__ == '__main__':

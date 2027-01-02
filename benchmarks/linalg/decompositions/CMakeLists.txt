@@ -1,4 +1,4 @@
-# mp-numerics#14: QR and least squares across number systems.
+# mp-numerics#14: orthogonal decompositions across number systems.
 find_package(Threads REQUIRED)
 add_executable(decompositions_study
 	main.cpp study_ieee.cpp study_cfloat_narrow.cpp study_cfloat_mid.cpp study_cfloat_wide.cpp study_posit.cpp

@@ -48,6 +48,10 @@ def load(d, name):
         return list(csv.DictReader(fh))
 
 
+def has(d, name):
+    return os.path.exists(os.path.join(d, name + '.csv'))
+
+
 def save(fig, d, name):
     path = os.path.join(d, name + '.svg')
     fig.savefig(path, metadata={'Date': None, 'Creator': None}, bbox_inches='tight')
@@ -337,6 +341,61 @@ def stored_figure(ls, d):
     save(fig, d, 'report_stored_kappa')
 
 
+SIMILARITY = [('hessenberg', 'Hessenberg form', 'o', '#1f77b4'), ('schur', 'Schur form', 'D', '#d62728')]
+
+
+def schur_errors_figure(schur, d):
+    """Worst backward and orthogonality errors over every matrix, per type."""
+    fig, axes = plt.subplots(1, 2, figsize=(WIDTH, 5.0), sharey=True, layout='constrained')
+    for ax, key, title in zip(axes, ('bwd_max', 'orth_max'), ('backward error', 'orthogonality error of Q')):
+        type_axis(ax, REPORT_TYPES)
+        for m, label, marker, color in SIMILARITY:
+            # nan, which draws no marker, if no sample of a type gave a result.
+            xs = [max((float(r[key]) / float(r['eps']) for r in pick(schur, type=t, method=m, n='16')
+                       if r[key] != 'nan'), default=float('nan')) for t in REPORT_TYPES]
+            ax.plot(xs, range(len(xs)), ls='none', marker=marker, ms=6, color=color, label=label)
+        ax.set_xscale('log')
+        ax.set_xlim(1, 1e3)
+        ax.set_title(title, fontsize=10)
+        ax.tick_params(axis='x', labelsize=9)
+    fig.supxlabel('worst error (eps)', fontsize=9)
+    legend_above(fig, axes[0], 2)
+    save(fig, d, 'report_schur_errors')
+
+
+def schur_kappa_figure(schur, d):
+    """Backward error of the Schur form against kappa."""
+    fig, axes = plt.subplots(1, 2, figsize=(WIDTH, 3.5), sharey=True, layout='constrained')
+    types = [('double', '#17becf'), ('posit<64,2>', '#9467bd'), ('takum<64>', '#ff7f0e'),
+             ('cfloat<16,5>', '#2ca02c'), ('fixpnt<32,16,sat>', '#8c564b')]
+    for ax, cls, title in zip(axes, ('randsvd', 'graded'), ('columns of similar size', 'graded columns')):
+        for t, color in types:
+            rs = by_param(pick(schur, type=t, method='schur', matrix=cls, n='16'))
+            ax.plot([10 ** float(r['param']) for r in rs], [float(r['bwd_max']) / float(r['eps']) for r in rs],
+                    color=color, lw=1.5, label=t)
+        ax.set_xscale('log')
+        ax.set_yscale('log')
+        ax.set_ylim(1, 1e3)
+        ax.set_title(title, fontsize=10)
+        ax.tick_params(labelsize=9)
+        ax.grid(axis='y', color='#eeeeee', lw=0.6)
+    fig.supxlabel('condition number', fontsize=9)
+    axes[0].set_ylabel('worst backward error (eps)', fontsize=9)
+    legend_above(fig, axes[0], 3)
+    save(fig, d, 'report_schur_kappa')
+
+
+def schur_figures(schur, d):
+    missing = set(REPORT_TYPES) - {r['type'] for r in schur}
+    if not pick(schur, n='16'):
+        missing.add('Schur at n = 16')
+    if missing:
+        print('skipped the Schur figures: no results for', ', '.join(sorted(missing)))
+        return
+    schur_errors_figure(schur, d)
+    schur_kappa_figure(schur, d)
+
+
 def report_figures(qr, ls, d):
     # They compare fixed types at fixed sizes, so a run restricted with --family
     # or --quick cannot draw them; the per-type figures above still can.
@@ -362,6 +421,10 @@ def main():
     d = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 'results')
     out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, 'figures')
     os.makedirs(out, exist_ok=True)
+    if has(d, 'schur'):
+        schur_figures(load(d, 'schur'), out)
+    if not has(d, 'qr'):   # a run with --study schur
+        return
     qr = load(d, 'qr')
     ls = load(d, 'lstsq')
     n = max(int(r['n']) for r in qr)
