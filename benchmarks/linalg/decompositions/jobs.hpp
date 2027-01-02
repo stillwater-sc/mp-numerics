@@ -6,6 +6,7 @@
 
 #include "schur.hpp"
 #include "study.hpp"
+#include "svd.hpp"
 
 namespace study {
 
@@ -21,6 +22,7 @@ void add(std::vector<job>& jobs, const type_desc& t) {
             if constexpr (qd_is_a_reference<T>) run_ls<T>(t, P, cfg, out);
         }
         if (cfg.schur) run_schur<T>(t, P, cfg, out);
+        if (cfg.svd) run_svd<T>(t, P, cfg, out);
     });
 }
 

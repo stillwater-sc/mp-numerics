@@ -145,6 +145,7 @@ def ls_figure(rows, m, n, d, name):
 WIDTH = 7.5
 REPORT_TYPES = ['cfloat<16,5>', 'float', 'double', 'cfloat<128,15>', 'dd', 'posit<8,2>', 'posit<16,2>', 'posit<32,2>',
                 'posit<64,2>', 'takum<32>', 'takum<64>', 'lns<32,23>', 'fixpnt<16,8,sat>', 'fixpnt<32,16,sat>']
+SVD_TYPES = ['cfloat<8,4>'] + REPORT_TYPES
 TYPE_COLOR = [('float', '#1f77b4'), ('double', '#17becf'), ('posit<16,2>', '#ff7f0e'), ('posit<32,2>', '#d62728'),
               ('posit<64,2>', '#9467bd'), ('fixpnt<32,16,sat>', '#8c564b')]
 REPORT_LS = [('qr_householder', 'Householder QR', 'o', '-'), ('qr_givens', 'Givens QR', 'D', '--'),
@@ -396,6 +397,66 @@ def schur_figures(schur, d):
     schur_kappa_figure(schur, d)
 
 
+SVD = [('jacobi', 'one-sided Jacobi', 'o', '#1f77b4'), ('golub_kahan', 'Golub\u2013Kahan', 'D', '#d62728')]
+
+
+def svd_errors_figure(svd, d):
+    """Worst backward and orthogonality errors over every matrix, per type."""
+    fig, axes = plt.subplots(1, 3, figsize=(WIDTH, 5.0), sharey=True, layout='constrained')
+    for ax, key, title in zip(axes, ('bwd_max', 'orth_u_max', 'orth_v_max'),
+                              ('backward error', 'orthogonality of U', 'orthogonality of V')):
+        type_axis(ax, SVD_TYPES)
+        for m, label, marker, color in SVD:
+            # nan, which draws no marker, if no sample of a type gave a result.
+            xs = [max((float(r[key]) / float(r['eps']) for r in pick(svd, type=t, method=m, n='16')
+                       if r[key] != 'nan'), default=float('nan')) for t in SVD_TYPES]
+            ax.plot(xs, range(len(xs)), ls='none', marker=marker, ms=6, color=color, label=label)
+        ax.set_xscale('log')
+        ax.set_xlim(1, 3e5)
+        ax.set_xticks([1, 1e2, 1e4])
+        ax.set_title(title, fontsize=10)
+        ax.tick_params(axis='x', labelsize=9)
+    fig.supxlabel('worst error (eps)', fontsize=9)
+    legend_above(fig, axes[0], 2)
+    save(fig, d, 'report_svd_errors')
+
+
+def svd_small_figure(svd, d):
+    """Relative error of the smallest singular value against kappa."""
+    fig, axes = plt.subplots(1, 2, figsize=(WIDTH, 3.9), sharey=True, layout='constrained')
+    types = [('double', '#17becf'), ('posit<64,2>', '#9467bd'), ('takum<64>', '#ff7f0e'), ('cfloat<16,5>', '#2ca02c')]
+    for ax, cls, title in zip(axes, ('randsvd', 'graded'), ('columns of similar size', 'graded columns')):
+        for t, color in types:
+            for m, ls in (('jacobi', '-'), ('golub_kahan', '--')):
+                rs = [r for r in by_param(pick(svd, type=t, method=m, matrix=cls, n='16')) if value(r['sigma_min_max'])]
+                ax.plot([10 ** float(r['param']) for r in rs], [float(r['sigma_min_max']) for r in rs], color=color,
+                        ls=ls, lw=1.5, label=t if ls == '-' else None)
+        ax.axhline(1, color='black', lw=0.9, ls=':')
+        ax.set_xscale('log')
+        ax.set_yscale('log')
+        ax.set_ylim(1e-20, 1e6)
+        ax.set_title(title, fontsize=10)
+        ax.tick_params(labelsize=9)
+        ax.grid(axis='y', color='#eeeeee', lw=0.6)
+    for label, ls in (('one-sided Jacobi', '-'), ('Golub\u2013Kahan', '--')):
+        axes[0].plot([], [], color='black', lw=1.5, ls=ls, label=label)
+    fig.supxlabel('condition number', fontsize=9)
+    axes[0].set_ylabel('worst relative error', fontsize=9)
+    legend_above(fig, axes[0], 3)
+    save(fig, d, 'report_svd_small')
+
+
+def svd_figures(svd, d):
+    missing = set(SVD_TYPES) - {r['type'] for r in svd}
+    if not pick(svd, n='16'):
+        missing.add('SVD at n = 16')
+    if missing:
+        print('skipped the SVD figures: no results for', ', '.join(sorted(missing)))
+        return
+    svd_errors_figure(svd, d)
+    svd_small_figure(svd, d)
+
+
 def report_figures(qr, ls, d):
     # They compare fixed types at fixed sizes, so a run restricted with --family
     # or --quick cannot draw them; the per-type figures above still can.
@@ -423,7 +484,9 @@ def main():
     os.makedirs(out, exist_ok=True)
     if has(d, 'schur'):
         schur_figures(load(d, 'schur'), out)
-    if not has(d, 'qr'):   # a run with --study schur
+    if has(d, 'svd'):
+        svd_figures(load(d, 'svd'), out)
+    if not has(d, 'qr'):   # a run with --study schur or svd
         return
     qr = load(d, 'qr')
     ls = load(d, 'lstsq')
