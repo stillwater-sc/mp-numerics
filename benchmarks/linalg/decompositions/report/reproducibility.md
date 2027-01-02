@@ -27,7 +27,7 @@ and MTL5 f52b129. The Hessenberg and Schur forms used mp-numerics ada7f26 and MT
 [convergence](eigen/convergence.md). The results before the correction were obtained with
 `--study schur` and MTL5 f52b129, and are not in the repository.
 
-The singular value decompositions used mp-numerics 4d33ecf and MTL5 a62d2a7, the first
+The singular value decompositions used mp-numerics 9ebcfba and MTL5 a62d2a7, the first
 version with the corrections described under [convergence](svd/convergence.md). The results
 before the corrections were obtained with `--study svd` and MTL5 5c932ab, and are not in the
 repository.
