@@ -16,7 +16,8 @@
 //
 // A superdiagonal entry is negligible at 4 eps max_k (|d_k| + |e_k|), four times EISPACK's
 // bound. At EISPACK's, some orthogonal matrices do not converge in lns<16,10> and in
-// takums: the rounding errors of a sweep stay above it. The test is normwise backward stable. It gives no relative accuracy for small singular values, and the
+// takums: the rounding errors of a sweep stay above it. The test is normwise backward
+// stable. It gives no relative accuracy for small singular values, and the
 // bidiagonalization has lost that already.
 
 #include <algorithm>
@@ -159,10 +160,10 @@ svd_result<T> golub_kahan_svd(const mtl::mat::dense2D<T>& A) {
         if (k + 1 < n) mtl::apply_householder_left(V, right[k], tau_right[k], k + 1, k + 1);
     }
 
-    // 2. Diagonalize.
-    T norm = zero;
-    for (std::size_t k = 0; k < n; ++k) norm = std::max(norm, T(abs(d[k]) + abs(e[k])));
-    const T tiny = T(4) * eps * norm;
+    // 2. Diagonalize. The bound is formed from halves, as |d_k| + |e_k| can overflow.
+    T half_norm = zero;
+    for (std::size_t k = 0; k < n; ++k) half_norm = std::max(half_norm, T(abs(d[k]) / T(2) + abs(e[k]) / T(2)));
+    const T tiny = T(8) * eps * half_norm;
     std::size_t hi = n - 1, sweeps = 0;
     while (hi > 0) {
         if (!(abs(e[hi - 1]) > tiny)) {

@@ -205,5 +205,16 @@ int main() {
     for (std::size_t i = 0; i < 8; ++i) worst = std::fmax(worst, std::abs(r.s[i] - expected[i]));
     report(worst < 1e-13, "golub_kahan, double: known singular values, error " + std::to_string(worst));
 
+    // Entries near the largest double: the sum of two of them overflows.
+    for (const double scale : {1.0, 1e308}) {
+        matrix B(2, 2);
+        B(0, 0) = B(0, 1) = B(1, 1) = scale;
+        B(1, 0) = 0;
+        const auto g = sw::mp_numerics::golub_kahan_svd(B);
+        const double phi = (1 + std::sqrt(5.0)) / 2;
+        const double error = std::fmax(std::abs(g.s[0] / scale - phi), std::abs(g.s[1] / scale - (phi - 1)));
+        report(error < 1e-15 * 8, std::string("golub_kahan, double: [1 1; 0 1] times ") + (scale == 1 ? "1" : "1e308"));
+    }
+
     return failures == 0 ? 0 : 1;
 }
