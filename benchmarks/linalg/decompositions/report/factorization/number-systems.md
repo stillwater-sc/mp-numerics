@@ -21,7 +21,8 @@ Takums are therefore slightly less accurate than posits for mild grading, and fa
 more accurate for strong grading.
 
 **Table 1.** Worst columnwise backward error of Householder QR on graded 16 × 16
-matrices, in eps.
+matrices, in eps. A dash marks a condition number beyond the range tested for the
+type.
 
 | type | κ = 1 | κ = 10⁴ | κ = 10⁸ | κ = 10¹² | κ = 10¹⁶ |
 |---|---|---|---|---|---|
