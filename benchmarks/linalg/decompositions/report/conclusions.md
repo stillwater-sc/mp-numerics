@@ -48,8 +48,8 @@ although its 1/eps is 6.6×10⁴.
 
 ## Limits of this study
 
-- The matrices are small, at most 32 × 16. Error constants grow with the
-  dimension.
+- The matrices whose errors are measured are small, at most 32 × 16, or 24 × 24 if structured. Error
+  constants grow with the dimension. Only the operation counts extend to 256 × 256.
 - There are eight samples for each condition number. Worst cases are observed
   values and not bounds, and differences of one decade are not significant.
 - `qd` and cfloat<256,19> are tested up to a condition number of 10⁴⁰, far below

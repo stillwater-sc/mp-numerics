@@ -23,8 +23,9 @@ Householder from four on. Two effects compete:
 - **Applying the transformations.** A reflector on k rows takes 4k − 2 operations per
   column, and the k − 1 rotations that replace it take 6(k − 1). For two rows both take 6. For many
   rows the reflector takes two thirds of the operations.
-- **Forming them.** A rotation takes 6 operations in `double`. A reflector on two rows is scaled first
-  and takes about four times as many, which dominates in a tridiagonal matrix.
+- **Forming them.** A rotation takes 6 operations in `double`. MTL5 scales a reflector before
+  forming it and checks its orthogonality afterwards, which takes 23 operations for two rows. This dominates
+  in a tridiagonal matrix.
 
 The costs of the two methods differ by a factor of about two at most. The use of the structure matters far more. For
 a tridiagonal matrix of size 256, the dense Householder factorization takes
@@ -41,10 +42,10 @@ thousands (ops), the largest number of nonzeros (fill), and the numbers stored t
 
 | matrix | ops, H | G | fill, H | G | Q, H | G |
 |---|---|---|---|---|---|---|
-| tridiagonal | 9.1 | 4.6 | 766 | 766 | 510 | 510 |
+| tridiagonal | 8.9 | 4.6 | 766 | 766 | 510 | 510 |
 | band, p = 4 | 49 | 54 | 2290 | 2290 | 1269 | 2028 |
 | Hessenberg | 202 | 197 | 33151 | 33151 | 510 | 510 |
-| periodic | 19 | 15 | 1274 | 1274 | 764 | 1018 |
+| periodic | 18 | 15 | 1274 | 1274 | 764 | 1018 |
 | arrow | 22602 | 395 | 65281 | 33151 | 32895 | 1018 |
 
 ## Scope of the counts

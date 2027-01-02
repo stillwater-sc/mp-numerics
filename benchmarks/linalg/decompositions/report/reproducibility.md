@@ -32,7 +32,7 @@ version with the corrections described under [convergence](svd/convergence.md). 
 before the corrections were obtained with `--study svd` and MTL5 5c932ab, and are not in the
 repository.
 
-The structured matrices used mp-numerics 88f8698 and MTL5 a62d2a7.
+The structured matrices used mp-numerics 3f71e46 and MTL5 a62d2a7.
 
 Random inputs are seeded from the class, size, parameter and sample index, and
 not from the type, so every type receives the same matrices.
