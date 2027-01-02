@@ -1,17 +1,20 @@
-# QR and least squares across number systems
+# Orthogonal decompositions across number systems
 
-**Abstract.** QR factorization and the least-squares solution built on it are
+**Abstract.** Decompositions built from orthogonal transformations are
 backward stable in IEEE arithmetic. This report measures how far that holds in
 61 number types: IEEE-like formats from 8 to 256 bits, posits, takums,
-logarithmic and fixed-point numbers, and double-double and quad-double. Householder and Givens QR are compared on matrices of known condition
-number, and both are compared with the normal equations. The residuals of the
-factorization are formed exactly, entry by entry. Householder QR with a scaled reflector and
+logarithmic and fixed-point numbers, and double-double and quad-double. It covers
+QR factorization, least squares, and the Hessenberg and Schur forms. Householder and
+Givens QR are compared on matrices of known condition
+number, and both are compared with the normal equations. The residuals of every
+decomposition are formed exactly, entry by entry. Householder QR with a scaled reflector and
 Givens QR are normwise stable in every floating-point type. In posits, and in
 formats with a narrow exponent range, they lose the columnwise stability that IEEE
 arithmetic gives them, and an unscaled reflector loses orthogonality altogether. In least squares, the choice between
 QR and the normal equations matters far more than the choice between Householder
 and Givens, which reach condition numbers within a factor of ten of each other
-in every type.
+in every type. The Hessenberg and Schur forms are normwise accurate in every
+floating-point, posit, takum and logarithmic type.
 
 ## The question
 
@@ -25,11 +28,11 @@ what becomes of those differences in an algorithm that applies many operators:
 - Up to which condition number can a least-squares problem be solved in a given
   type?
 - Is that limit set by the method or by the type?
+- Does an iterative decomposition, the Schur form, still converge in a narrow or
+  tapered type?
 
-It is the first part of a series on orthogonal decompositions
-([#14](https://github.com/stillwater-sc/mp-numerics/issues/14)). The Hessenberg,
-Schur and singular value decompositions, and banded matrices, follow in later
-parts.
+The singular value decomposition and banded matrices follow in later parts of the
+series ([#14](https://github.com/stillwater-sc/mp-numerics/issues/14)).
 
 ## Principal results
 
@@ -57,6 +60,12 @@ has a relative error of at most 10%, for 32 × 16 problems. The vertical bar mar
 5. **The pivot must be stored, not recomputed.** Otherwise nonsingular problems fail
    with a division by zero in types that round small products to zero
    ([zero pivots](report/least-squares/zero-pivots.md)).
+6. **The Hessenberg and Schur forms are accurate in every number system but fixed
+   point.** The backward error of the Schur form stays below 30 eps, whatever the
+   condition number ([accuracy](report/eigen/accuracy.md)).
+7. **The QR iteration needed two corrections to hold outside IEEE arithmetic.** It now
+   converges on every test matrix, except in fixed point
+   ([convergence](report/eigen/convergence.md)).
 
 ## Contents
 
@@ -85,6 +94,12 @@ has a relative error of at most 10%, for 32 × 16 problems. The vertical bar mar
 - [Zero pivots](report/least-squares/zero-pivots.md): why the pivot is stored
 - [Rounded problems](report/least-squares/rounded-problems.md): how storing a
   matrix changes it
+
+**Hessenberg and Schur**
+
+- [Accuracy](report/eigen/accuracy.md): backward error and orthogonality by type
+- [Convergence](report/eigen/convergence.md): where the QR iteration fails, and two
+  defects corrected
 
 **Closing**
 

@@ -88,7 +88,7 @@ export default defineConfig({
                   ],
                 },
                 {
-                  label: 'QR and least squares',
+                  label: 'Orthogonal decompositions',
                   collapsed: true,   // opens on the study's own pages
                   items: [
                     { label: 'Introduction', slug: 'studies/linalg/decompositions' },
@@ -115,6 +115,13 @@ export default defineConfig({
                         { label: 'Reach and precision', slug: 'studies/linalg/decompositions/least-squares/precision' },
                         { label: 'Zero pivots', slug: 'studies/linalg/decompositions/least-squares/zero-pivots' },
                         { label: 'Rounded problems', slug: 'studies/linalg/decompositions/least-squares/rounded-problems' },
+                      ],
+                    },
+                    {
+                      label: 'Hessenberg and Schur',
+                      items: [
+                        { label: 'Accuracy', slug: 'studies/linalg/decompositions/eigen/accuracy' },
+                        { label: 'Convergence', slug: 'studies/linalg/decompositions/eigen/convergence' },
                       ],
                     },
                     { slug: 'studies/linalg/decompositions/conclusions' },
