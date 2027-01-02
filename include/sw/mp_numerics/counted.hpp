@@ -5,12 +5,18 @@
 // operations it took, which the decompositions study (mp-numerics#14) compares between
 // methods. + - * /, sqrt and a scaling by a power of two count as one operation each.
 // Comparisons, abs and negation do not count. The counter is per thread.
+//
+// MTL5 scales a built-in type with ilogb and ldexp, and any other type with arithmetic that
+// builds a table on first use. The specialization at the end gives `counted` the first form,
+// so that it counts what double does.
 
 #include <cmath>
 #include <compare>
 #include <cstdint>
 #include <limits>
 #include <type_traits>
+
+#include <mtl/math/pow2_scaling.hpp>
 
 namespace sw::mp_numerics {
 
@@ -78,4 +84,12 @@ public:
     static constexpr C quiet_NaN() noexcept { return C(L::quiet_NaN()); }
     static constexpr C signaling_NaN() noexcept { return C(L::signaling_NaN()); }
     static constexpr C denorm_min() noexcept { return C(L::denorm_min()); }
+};
+
+/// The scaling MTL5 uses for double.
+template <>
+struct mtl::math::pow2_scaling<sw::mp_numerics::counted> {
+    using C = sw::mp_numerics::counted;
+    static int exponent(C m) { return pow2_scaling<double>::exponent(double(m)); }
+    static C scale(C x, int k) { return ldexp(x, k); }
 };

@@ -1,6 +1,6 @@
 #pragma once
 // mp-numerics -- QR of a matrix with many zeros, by Householder reflectors and by Givens
-// rotations, for any number type.
+// rotations, for any real number type.
 //
 // Both factor a matrix in dense storage and skip the rows and columns that are zero, so that
 // the two can be compared on banded and other structured matrices (the decompositions study,
@@ -56,6 +56,7 @@ void reflect(const mtl::vec::dense_vector<T>& v, const T& tau, const std::vector
 /// carry(rows, v, tau) is called with the rows it acts on.
 template <typename T, typename Carry>
 void structured_householder(mtl::mat::dense2D<T>& R, Carry&& carry) {
+    static_assert(!mtl::is_complex_v<T>, "structured_householder: the element type must be real");
     const std::size_t m = R.num_rows(), n = R.num_cols();
     assert(m >= n);
     const T zero(0);
@@ -80,6 +81,7 @@ void structured_householder(mtl::mat::dense2D<T>& R, Carry&& carry) {
 /// carry(i, k, c, s) is called: [c s; -s c] was applied to rows i and k.
 template <typename T, typename Carry>
 void structured_givens(mtl::mat::dense2D<T>& R, Carry&& carry) {
+    static_assert(!mtl::is_complex_v<T>, "structured_givens: the element type must be real");
     const std::size_t m = R.num_rows(), n = R.num_cols();
     assert(m >= n);
     const T zero(0);

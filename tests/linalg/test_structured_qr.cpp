@@ -158,6 +158,15 @@ int main() {
         report(double(r) == 2.0 && counted::operations() == 6, "counted: value and number of operations");
     }
 
+    // A count does not depend on what was counted before. MTL5's generic scaling builds a table
+    // on first use, and counted does not take that path.
+    {
+        const auto A = with_pattern<counted>(8, 8, banded(1, 1), 9);
+        const cost first = householder_cost(A), second = householder_cost(A);
+        report(first.operations == second.operations,
+               "counted: the same count twice, " + std::to_string(first.operations));
+    }
+
     // R of a band (p, q) has bandwidth p + q with either method.
     {
         const auto A = with_pattern<counted>(30, 30, banded(3, 2), 4);

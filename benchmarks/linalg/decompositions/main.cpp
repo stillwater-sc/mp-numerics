@@ -275,7 +275,6 @@ int main(int argc, char** argv) try {
     if (want("dd")) add_dd(jobs);
     if (want("qd")) add_qd(jobs);
     const results r = run_jobs(jobs, P, cfg, threads);
-    const double sec = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
 
     if (cfg.qr) {
         write_qr(outdir / "qr.csv", r.qr);
@@ -298,6 +297,7 @@ int main(int argc, char** argv) try {
         write_cost(outdir / "band_cost.csv", band_costs(cfg));
         write_sysinfo(outdir / "band_cost.csv", cfg, quick);
     }
+    const double sec = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     std::printf("wrote the results of %s to %s in %.1f s\n", studies.c_str(), outdir.string().c_str(), sec);
     return 0;
 } catch (const std::exception& e) {
