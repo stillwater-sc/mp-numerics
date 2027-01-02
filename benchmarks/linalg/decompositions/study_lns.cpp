@@ -2,7 +2,7 @@
 // and binary32. Products and quotients are exact in lns; sums are rounded. lns
 // values are not dyadic, so the measures read them through double (exact.hpp),
 // which rounds 2^-29 below lns<32,23>'s own resolution.
-#include "study.hpp"
+#include "jobs.hpp"
 
 #include <universal/number/lns/lns.hpp>
 

@@ -1,7 +1,7 @@
 // decompositions study: double-double and quad-double, whose range is double's
 // and whose precision is two and four times its. The problems are generated in
 // qd, so qd factors them as they are, and it has no least-squares rows.
-#include "study.hpp"
+#include "jobs.hpp"
 
 #include <universal/number/dd/dd.hpp>
 

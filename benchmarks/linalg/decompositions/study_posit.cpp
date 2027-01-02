@@ -1,6 +1,6 @@
 // decompositions study: posits, es = 2 as the 2022 standard fixes it, plus
 // posit<16,1> for comparison with earlier results.
-#include "study.hpp"
+#include "jobs.hpp"
 
 #include <universal/number/posit/posit.hpp>
 
