@@ -69,6 +69,7 @@ struct type_desc {
 struct config {
     bool qr = true;           // run QR and least squares
     bool schur = true;        // run the Hessenberg and Schur decompositions
+    bool svd = true;          // run the singular value decompositions
     int samples = 8;          // random matrices per (class, size, parameter)
     int kappa_decades = 40;   // randsvd and graded: kappa = 10^0 .. 10^kappa_decades
     int kappa_step = 1;       // in decades
@@ -101,6 +102,7 @@ struct problems {
     std::vector<qr_group> qr;
     std::vector<ls_group> ls;
     std::vector<qr_group> schur;   // the square matrices of qr, and the cyclic ones
+    std::vector<qr_group> svd;     // the square matrices of qr
 };
 
 inline qd uniform_pm1(seeded& r) { return qd(2 * r.uniform() - 1); }
@@ -245,6 +247,7 @@ inline problems make_problems(const config& cfg) {
             }
             g.kappa = (cls == "randsvd" || cls == "graded") ? std::pow(10.0, param) : condition(g.A.front());
             if (cfg.schur) P.schur.push_back(g);
+            if (cfg.svd) P.svd.push_back(g);
             if (cfg.qr) P.qr.push_back(std::move(g));
         }
         if (cfg.schur) {
@@ -503,10 +506,21 @@ struct schur_row {
     std::vector<double> bwd = {}, orth = {};
 };
 
+struct svd_row {
+    type_desc type;
+    double eps;
+    std::string method, matrix;
+    std::size_t n;
+    double param, kappa;
+    std::size_t samples = 0, nonfinite = 0, thrown = 0, unconverged = 0, singular = 0;
+    std::vector<double> bwd = {}, orth_u = {}, orth_v = {}, sigma_abs = {}, sigma_rel = {}, sigma_min = {};
+};
+
 struct results {
     std::vector<qr_row> qr;
     std::vector<ls_row> ls;
     std::vector<schur_row> schur;
+    std::vector<svd_row> svd;
 };
 
 /// Whether a type runs a group: randsvd and graded stop kappa_past_eps

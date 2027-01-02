@@ -3,12 +3,13 @@
 //   qr.csv lstsq.csv   study qr: QR, and least squares by QR and by the
 //                      normal equations
 //   schur.csv          study schur: Hessenberg and Schur decompositions
+//   svd.csv            study svd: singular value decompositions
 // (each with a .sysinfo sidecar) to the directory given as the first argument (default: the current one).
 //
-//   decompositions_study [outdir] [--quick] [--study qr,schur]
+//   decompositions_study [outdir] [--quick] [--study qr,schur,svd]
 //                        [--family f1,f2,...] [--jobs N]
 //
-// Both studies run by default. The families are ieee, cfloat, posit, lns, fixpnt, takum, dd and qd; all of
+// All studies run by default. The families are ieee, cfloat, posit, lns, fixpnt, takum, dd and qd; all of
 // them by default. The types run on N threads (default 1), and the files do
 // not depend on N.
 #include <atomic>
@@ -104,6 +105,23 @@ void write_schur(const std::filesystem::path& path, const std::vector<schur_row>
     finish(f, path);
 }
 
+void write_svd(const std::filesystem::path& path, const std::vector<svd_row>& rows) {
+    std::ofstream f(path);
+    f << "type,family,bits,variant,eps,method,matrix,n,param,kappa,samples,nonfinite,thrown,unconverged,singular,"
+         "bwd_max,bwd_p50,orth_u_max,orth_u_p50,orth_v_max,orth_v_p50,sigma_abs_max,sigma_abs_p50,"
+         "sigma_rel_max,sigma_rel_p50,sigma_min_max,sigma_min_p50\n";
+    for (const svd_row& w : rows) {
+        f << '"' << w.type.name << "\"," << w.type.family << ',' << w.type.bits << ',' << w.type.variant << ','
+          << num(w.eps) << ',' << w.method << ',' << w.matrix << ',' << w.n << ',' << num(w.param) << ','
+          << num(w.kappa) << ',' << w.samples << ',' << w.nonfinite << ',' << w.thrown << ',' << w.unconverged
+          << ',' << w.singular;
+        for (const auto* v : {&w.bwd, &w.orth_u, &w.orth_v, &w.sigma_abs, &w.sigma_rel, &w.sigma_min})
+            f << ',' << num(maximum(*v)) << ',' << num(quantile(*v, 0.5));
+        f << '\n';
+    }
+    finish(f, path);
+}
+
 /// At a glance: QR of well-conditioned randsvd matrices at the largest size,
 /// worst errors in units of each type's epsilon.
 void print_summary(const results& r, const config& cfg) {
@@ -129,8 +147,11 @@ results run_jobs(const std::vector<job>& jobs, const problems& P, const config& 
                 jobs[i](P, cfg, part[i]);
                 const std::lock_guard<std::mutex> lock(m);
                 const results& p = part[i];
-                if (!p.qr.empty() || !p.schur.empty())
-                    std::fprintf(stderr, "done %s\n", (p.qr.empty() ? p.schur.front().type : p.qr.front().type).name.c_str());
+                const type_desc* t = !p.qr.empty()      ? &p.qr.front().type
+                                     : !p.schur.empty() ? &p.schur.front().type
+                                     : !p.svd.empty()   ? &p.svd.front().type
+                                                        : nullptr;
+                if (t) std::fprintf(stderr, "done %s\n", t->name.c_str());
             } catch (...) {
                 const std::lock_guard<std::mutex> lock(m);
                 if (!error) error = std::current_exception();
@@ -153,6 +174,7 @@ results run_jobs(const std::vector<job>& jobs, const problems& P, const config& 
         r.qr.insert(r.qr.end(), p.qr.begin(), p.qr.end());
         r.ls.insert(r.ls.end(), p.ls.begin(), p.ls.end());
         r.schur.insert(r.schur.end(), p.schur.begin(), p.schur.end());
+        r.svd.insert(r.svd.end(), p.svd.begin(), p.svd.end());
     }
     return r;
 }
@@ -163,7 +185,7 @@ int main(int argc, char** argv) try {
     std::filesystem::path outdir = ".";
     bool quick = false;
     std::string families = "ieee,cfloat,posit,lns,fixpnt,takum,dd,qd";
-    std::string studies = "qr,schur";
+    std::string studies = "qr,schur,svd";
     unsigned threads = 1;
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
@@ -183,7 +205,8 @@ int main(int argc, char** argv) try {
     config cfg;
     cfg.qr = among(studies, "qr");
     cfg.schur = among(studies, "schur");
-    if (!cfg.qr && !cfg.schur) throw std::invalid_argument("--study takes qr, schur or both");
+    cfg.svd = among(studies, "svd");
+    if (!cfg.qr && !cfg.schur && !cfg.svd) throw std::invalid_argument("--study takes a list of qr, schur and svd");
     if (quick) {
         cfg.samples = 2;
         cfg.kappa_step = 4;
@@ -196,8 +219,8 @@ int main(int argc, char** argv) try {
     const auto t0 = std::chrono::steady_clock::now();
     const problems P = make_problems(cfg);
     const auto t1 = std::chrono::steady_clock::now();
-    std::fprintf(stderr, "generated %zu QR, %zu least-squares and %zu Schur groups in %.1f s\n", P.qr.size(),
-                 P.ls.size(), P.schur.size(),
+    std::fprintf(stderr, "generated %zu QR, %zu least-squares, %zu Schur and %zu SVD groups in %.1f s\n", P.qr.size(),
+                 P.ls.size(), P.schur.size(), P.svd.size(),
                  std::chrono::duration<double>(t1 - t0).count());
 
     std::vector<job> jobs;
@@ -227,6 +250,10 @@ int main(int argc, char** argv) try {
     if (cfg.schur) {
         write_schur(outdir / "schur.csv", r.schur);
         write_sysinfo(outdir / "schur.csv", cfg, quick);
+    }
+    if (cfg.svd) {
+        write_svd(outdir / "svd.csv", r.svd);
+        write_sysinfo(outdir / "svd.csv", cfg, quick);
     }
     std::printf("wrote the results of %s to %s in %.1f s\n", studies.c_str(), outdir.string().c_str(), sec);
     return 0;

@@ -46,3 +46,18 @@ Two methods compute A = QBQᵀ for a square A, with Q formed explicitly.
 - **Schur** (`schur`). MTL5's `schur`. A is scaled by a power of two, reduced to
   Hessenberg form, and then reduced to quasi-triangular form by the Francis double-shift
   QR iteration, with at most 100 sweeps for each eigenvalue.
+
+## Singular value decomposition
+
+Two methods compute A = USVᵀ.
+
+- **One-sided Jacobi** (`jacobi`). MTL5's `svd`. Plane rotations from the right make the
+  columns of A orthogonal, pair by pair, in at most 60 sweeps. The iteration ends when a sweep
+  rotates no pair, or when three sweeps bring no progress. The singular values are the
+  lengths of the final columns, U holds the normalized columns, and V the product of
+  the rotations.
+- **Golub–Kahan** (`golub_kahan`). A is reduced to upper bidiagonal form by reflectors from
+  both sides, and then to diagonal form by an implicit QR iteration, with at most 60 sweeps for
+  each singular value. MTL5 offers this method only through LAPACK, so it is implemented in
+  mp-numerics from MTL5's reflectors and rotations. A superdiagonal entry is set to zero
+  below 4 eps of the norm.
