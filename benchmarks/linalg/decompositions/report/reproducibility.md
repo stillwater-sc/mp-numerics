@@ -9,9 +9,10 @@ python3 benchmarks/linalg/decompositions/summarize.py results/
 python3 benchmarks/linalg/decompositions/plot.py results/ figures/
 ```
 
-The full run takes about 8 minutes on ten threads, most of it spent on exact
+The full run takes about 10 minutes on ten threads, most of it spent on exact
 measurement and on condition numbers in quad-double arithmetic. The number of
-threads, set by `--jobs`, does not affect the results. The option `--quick` runs a
+threads, set by `--jobs`, does not affect the results. The option `--study qr` or
+`--study schur` runs one half of the study, in which the least-squares problems belong to `qr`. The option `--quick` runs a
 small sample, and `--family ieee,posit` selects families, out of `ieee`, `cfloat`,
 `posit`, `lns`, `fixpnt`, `takum`, `dd` and `qd`.
 `plot.py` requires matplotlib.
@@ -20,7 +21,11 @@ small sample, and `--family ieee,posit` selects families, out of `ieee`, `cfloat
 
 Each result file has a `.sysinfo` sidecar that records the platform, compiler,
 sample counts and source commits. The committed results were produced with
-mp-numerics 5fe0fca, MTL5 f52b129 and Universal 39007ba, using GCC 15 on x86-64.
+Universal 39007ba, using GCC 15 on x86-64. QR and least squares used mp-numerics 5fe0fca
+and MTL5 f52b129. The Hessenberg and Schur forms used mp-numerics ada7f26 and MTL5
+5c932ab, the first version with the corrections described under
+[convergence](eigen/convergence.md). The results before the correction were obtained with
+`--study schur` and MTL5 f52b129, and are not in the repository.
 
 Random inputs are seeded from the class, size, parameter and sample index, and
 not from the type, so every type receives the same matrices.
@@ -34,8 +39,9 @@ AArch64, changes the last digits.
 The report shows selected types and sizes. The complete data are in the
 repository:
 
-- [`qr.csv`](../results/qr.csv) and [`lstsq.csv`](../results/lstsq.csv) hold one
-  row per type, method, matrix class, size and condition number.
+- [`qr.csv`](../results/qr.csv), [`lstsq.csv`](../results/lstsq.csv) and
+  [`schur.csv`](../results/schur.csv) hold one row per type, method, matrix class, size
+  and condition number.
 - [`summarize.py`](../summarize.py) prints the worst errors and usable ranges of
   every type and method.
 
