@@ -12,8 +12,9 @@ its input, which is examined
   the largest is reported. Higham [1, Theorem 19.4] proves that Householder QR
   bounds it.
 - **Orthogonality error:** ‖QᵀQ − I‖ in the Frobenius norm.
-- **Backward error of a similarity:** ‖AQ − QB‖ / ‖A‖ for A = QBQᵀ. It equals
-  ‖A − QBQᵀ‖ / ‖A‖ to first order in the orthogonality error.
+- **Backward error of a similarity:** ‖AQ − QB‖ / ‖A‖ for A = QBQᵀ. It differs
+  from ‖A − QBQᵀ‖ / ‖A‖ by a term of the order of the orthogonality error, which is
+  reported separately.
 - **Forward error:** ‖x − x̂‖ / ‖x‖ for the computed solution x̂, where the
   reference x is computed by QR in quad-double arithmetic.
 

@@ -167,10 +167,14 @@ int main(int argc, char** argv) try {
     unsigned threads = 1;
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
+        auto value = [&]() -> std::string {
+            if (i + 1 == argc) throw std::invalid_argument(a + " needs a value");
+            return argv[++i];
+        };
         if (a == "--quick") quick = true;
-        else if (a == "--family" && i + 1 < argc) families = argv[++i];
-        else if (a == "--study" && i + 1 < argc) studies = argv[++i];
-        else if (a == "--jobs" && i + 1 < argc) threads = unsigned(std::max(1, std::stoi(argv[++i])));
+        else if (a == "--family") families = value();
+        else if (a == "--study") studies = value();
+        else if (a == "--jobs") threads = unsigned(std::max(1, std::stoi(value())));
         else outdir = a;
     }
     auto among = [](const std::string& list, const char* f) {

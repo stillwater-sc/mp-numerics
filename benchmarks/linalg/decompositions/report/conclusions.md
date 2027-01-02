@@ -44,7 +44,7 @@ although its 1/eps is 6.6×10⁴.
   values and not bounds, and differences of one decade are not significant.
 - `qd` and cfloat<256,19> are tested up to a condition number of 10⁴⁰, far below
   their 1/eps.
-- The eigenvalues themselves are not compared with reference values. Only the backward
-  error of the Schur form is measured.
+- The eigenvalues themselves are not compared with reference values. The backward and
+  orthogonality errors of the Schur form are measured.
 - Execution time is not considered, because posits and fixed point are emulated
   in software.

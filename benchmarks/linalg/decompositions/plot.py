@@ -350,8 +350,9 @@ def schur_errors_figure(schur, d):
     for ax, key, title in zip(axes, ('bwd_max', 'orth_max'), ('backward error', 'orthogonality error of Q')):
         type_axis(ax, REPORT_TYPES)
         for m, label, marker, color in SIMILARITY:
-            xs = [max(float(r[key]) / float(r['eps']) for r in pick(schur, type=t, method=m, n='16')
-                      if r[key] != 'nan') for t in REPORT_TYPES]
+            # nan, which draws no marker, if no sample of a type gave a result.
+            xs = [max((float(r[key]) / float(r['eps']) for r in pick(schur, type=t, method=m, n='16')
+                       if r[key] != 'nan'), default=float('nan')) for t in REPORT_TYPES]
             ax.plot(xs, range(len(xs)), ls='none', marker=marker, ms=6, color=color, label=label)
         ax.set_xscale('log')
         ax.set_xlim(1, 1e3)

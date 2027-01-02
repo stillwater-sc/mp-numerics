@@ -41,14 +41,28 @@ matrix graded(std::size_t n, unsigned seed, double decades) {
     return Q;
 }
 
-/// Runs schur on eight matrices, and checks that it converges with
+/// T is zero below its subdiagonal, and no two entries on the subdiagonal are
+/// adjacent: its diagonal blocks are 1x1 or 2x2.
+template <typename T>
+bool quasi_triangular(const mtl::mat::dense2D<T>& A) {
+    const std::size_t n = A.num_rows();
+    for (std::size_t i = 2; i < n; ++i) {
+        for (std::size_t j = 0; j + 1 < i; ++j)
+            if (A(i, j) != T(0)) return false;
+        if (A(i, i - 1) != T(0) && A(i - 1, i - 2) != T(0)) return false;
+    }
+    return true;
+}
+
+/// Runs schur on eight matrices, and checks that it converges to a real Schur
+/// form with
 /// ||A Q - Q T|| / ||A|| and ||Q^T Q - I|| below the two bounds, in eps.
 template <typename T>
 void check(const char* name, double decades, double bwd_bound, double orth_bound) {
     const std::size_t n = 16;
     const double eps = double(std::numeric_limits<T>::epsilon());
     double bwd = 0, orth = 0;
-    int thrown = 0;
+    int thrown = 0, unreduced = 0;
     for (unsigned seed = 1; seed <= 8; ++seed) {
         const matrix G = graded(n, seed, decades);
         mtl::mat::dense2D<T> A(n, n);
@@ -56,6 +70,7 @@ void check(const char* name, double decades, double bwd_bound, double orth_bound
             for (std::size_t j = 0; j < n; ++j) A(i, j) = T(G(i, j));
         try {
             const auto r = mtl::schur(A);
+            if (!quasi_triangular(r.T)) ++unreduced;
             double e2 = 0, a2 = 0, o2 = 0;
             for (std::size_t i = 0; i < n; ++i)
                 for (std::size_t j = 0; j < n; ++j) {
@@ -75,10 +90,11 @@ void check(const char* name, double decades, double bwd_bound, double orth_bound
             ++thrown;
         }
     }
-    const bool ok = thrown == 0 && bwd <= bwd_bound && orth <= orth_bound;
+    const bool ok = thrown == 0 && unreduced == 0 && bwd <= bwd_bound && orth <= orth_bound;
     (ok ? std::cout << "ok:   " : std::cerr << "FAIL: ")
         << name << ", " << decades << " decades: backward " << bwd << " eps, orthogonality " << orth
-        << " eps, " << thrown << " of 8 not converged\n";
+        << " eps, " << thrown << " of 8 not converged, " << unreduced
+        << " not in Schur form\n";
     if (!ok) ++failures;
 }
 

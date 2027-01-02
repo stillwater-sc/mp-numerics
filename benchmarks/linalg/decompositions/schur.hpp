@@ -22,8 +22,8 @@
 namespace study {
 
 /// The errors of A = Q B Q^T, each formed exactly and rounded once. The
-/// backward error is taken as ||A Q - Q B||, which is ||A - Q B Q^T|| but for
-/// a factor 1 + O(||Q^T Q - I||).
+/// backward error is taken as ||A Q - Q B||, which differs from
+/// ||A - Q B Q^T|| by a term of the order of ||Q^T Q - I|| ||A||.
 struct similarity_error {
     double bwd;    ///< ||A Q - Q B||_F / ||A||_F
     double orth;   ///< ||Q^T Q - I||_F
