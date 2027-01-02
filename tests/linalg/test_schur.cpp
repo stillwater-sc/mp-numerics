@@ -41,6 +41,9 @@ matrix graded(std::size_t n, unsigned seed, double decades) {
     return Q;
 }
 
+/// The larger of two errors, or NaN if either is one. std::fmax would drop the NaN.
+double worse(double a, double b) { return std::isnan(a) || a > b ? a : b; }
+
 /// T is zero below its subdiagonal, and no two entries on the subdiagonal are
 /// adjacent: its diagonal blocks are 1x1 or 2x2.
 template <typename T>
@@ -84,8 +87,8 @@ void check(const char* name, double decades, double bwd_bound, double orth_bound
                     o2 += double(o) * double(o);
                     a2 += double(A(i, j)) * double(A(i, j));
                 }
-            bwd = std::fmax(bwd, std::sqrt(e2 / a2) / eps);
-            orth = std::fmax(orth, std::sqrt(o2) / eps);
+            bwd = worse(bwd, std::sqrt(e2 / a2) / eps);
+            orth = worse(orth, std::sqrt(o2) / eps);
         } catch (const std::exception&) {
             ++thrown;
         }

@@ -37,6 +37,9 @@ void report(bool ok, const std::string& what) {
     if (!ok) ++failures;
 }
 
+/// The larger of two errors, or NaN if either is one. std::fmax would drop the NaN.
+double worse(double a, double b) { return std::isnan(a) || a > b ? a : b; }
+
 matrix random_orthogonal(std::size_t n, std::mt19937_64& g) {
     matrix F(n, n);
     for (std::size_t i = 0; i < n; ++i)
@@ -108,9 +111,9 @@ void accumulate(errors& w, const mtl::mat::dense2D<T>& A, const mtl::mat::dense2
             e2 += double(e) * double(e);
             a2 += double(A(i, j)) * double(A(i, j));
         }
-    w.bwd = std::fmax(w.bwd, a2 > 0 ? std::sqrt(e2 / a2) / eps : std::sqrt(e2));
-    w.u = std::fmax(w.u, orthogonality(U, n) / eps);
-    w.v = std::fmax(w.v, orthogonality(V, n) / eps);
+    w.bwd = worse(w.bwd, a2 > 0 ? std::sqrt(e2 / a2) / eps : std::sqrt(e2));
+    w.u = worse(w.u, orthogonality(U, n) / eps);
+    w.v = worse(w.v, orthogonality(V, n) / eps);
     for (std::size_t j = 0; j < n; ++j)
         if (s[j] < T(0) || (j > 0 && s[j] > s[j - 1])) { ++w.unsorted; break; }
 }
@@ -202,7 +205,7 @@ int main() {
     const auto r = sw::mp_numerics::golub_kahan_svd(with_singular_values(8, {5, 4, 3, 2, 1, 0.5, 0.25, 0.125}, 4));
     double worst = 0;
     const double expected[] = {5, 4, 3, 2, 1, 0.5, 0.25, 0.125};
-    for (std::size_t i = 0; i < 8; ++i) worst = std::fmax(worst, std::abs(r.s[i] - expected[i]));
+    for (std::size_t i = 0; i < 8; ++i) worst = worse(worst, std::abs(r.s[i] - expected[i]));
     report(worst < 1e-13, "golub_kahan, double: known singular values, error " + std::to_string(worst));
 
     // Entries near the largest double: the sum of two of them overflows.
@@ -212,7 +215,7 @@ int main() {
         B(1, 0) = 0;
         const auto g = sw::mp_numerics::golub_kahan_svd(B);
         const double phi = (1 + std::sqrt(5.0)) / 2;
-        const double error = std::fmax(std::abs(g.s[0] / scale - phi), std::abs(g.s[1] / scale - (phi - 1)));
+        const double error = worse(std::abs(g.s[0] / scale - phi), std::abs(g.s[1] / scale - (phi - 1)));
         report(error < 1e-15 * 8, std::string("golub_kahan, double: [1 1; 0 1] times ") + (scale == 1 ? "1" : "1e308"));
     }
 
